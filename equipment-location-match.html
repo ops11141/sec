@@ -29,8 +29,8 @@ footer{text-align:center;color:#8392a2;font-size:12px;padding:0 15px 25px}
 <main class="wrap">
 <section class="panel">
 <h2>١. رفع صورة التقرير</h2>
-<p class="hint">يدعم صور الجداول التي تحتوي على أكثر من قسم. تتم قراءة الأرقام ثم مطابقتها مع قاعدة بيانات المعدات.</p>
-<div class="upload"><div class="file"><input id="imageFile" type="file" accept="image/*"></div><button class="btn" id="readBtn" disabled>قراءة الصورة</button></div>
+<p class="hint">تحسين قراءة الأرقام عبر تكبير الصورة ورفع التباين وتجربة أكثر من إعداد OCR. تظهر الأرقام للمراجعة قبل مطابقتها.</p>
+<div class="upload"><div class="file"><input id="imageFile" type="file" accept="image/*"></div><button class="btn" id="readBtn" disabled>قراءة الصورة المحسّنة</button></div>
 <img id="preview" class="preview" alt="معاينة الصورة">
 <div id="status">جارٍ تجهيز الاتصال بقاعدة بيانات المعدات…</div>
 </section>
@@ -44,7 +44,7 @@ footer{text-align:center;color:#8392a2;font-size:12px;padding:0 15px 25px}
 <h2>٣. نتائج مطابقة المواقع</h2>
 <div class="stats" id="stats"></div>
 <div class="tablewrap"><table><thead><tr><th>رقم المعدة في الصورة</th><th>رقم المعدة المعتمد</th><th>الإحداثيات</th><th>الموقع</th><th>حالة المطابقة</th></tr></thead><tbody id="results"></tbody></table></div>
-<div class="actions"><button class="btn secondary" id="copyBtn">نسخ الجدول</button><button class="btn secondary" id="printBtn">طباعة النتائج</button></div>
+<div class="actions"><button class="btn secondary" id="copyBtn">نسخ الجدول</button><button class="btn secondary" id="printBtn">طباعة النتائج</button><button class="btn" id="exportHtmlBtn">تحويل النتائج إلى صفحة HTML</button></div>
 <p class="small">إذا كان للمعدة أكثر من موقع، يظهر كل موقع في صف مستقل. رقم المعدة ست خانات. إذا قرأت الصورة خمس خانات فقط، يضاف الصفر بعد الخانة الثالثة حصراً (مثال 17203 ← 172003). لا يجرب النظام أي موضع آخر للصفر.</p>
 </section>
 </main>
@@ -64,16 +64,44 @@ $('imageFile').addEventListener('change',e=>{
  const f=e.target.files[0];if(!f)return;
  $('preview').src=URL.createObjectURL(f);$('preview').style.display='block';$('readBtn').disabled=!db;
 });
+function makeOcrCanvases(file){
+ return new Promise((resolve,reject)=>{
+  const img=new Image();img.onload=()=>{
+   const scale=Math.min(3,Math.max(1.8,2200/img.width)),w=Math.round(img.width*scale),h=Math.round(img.height*scale);
+   const base=document.createElement('canvas');base.width=w;base.height=h;
+   const ctx=base.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
+   const src=ctx.getImageData(0,0,w,h),gray=new Uint8ClampedArray(src.data.length);
+   for(let i=0;i<src.data.length;i+=4){const y=.299*src.data[i]+.587*src.data[i+1]+.114*src.data[i+2],v=Math.max(0,Math.min(255,(y-128)*1.65+128));gray[i]=gray[i+1]=gray[i+2]=v;gray[i+3]=255}
+   const contrast=document.createElement('canvas');contrast.width=w;contrast.height=h;contrast.getContext('2d').putImageData(new ImageData(gray,w,h),0,0);
+   const bw=document.createElement('canvas');bw.width=w;bw.height=h;const bctx=bw.getContext('2d',{willReadFrequently:true}),pix=contrast.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h);
+   for(let i=0;i<pix.data.length;i+=4){const v=pix.data[i]<178?0:255;pix.data[i]=pix.data[i+1]=pix.data[i+2]=v}
+   bctx.putImageData(pix,0,0);resolve([base,contrast,bw]);URL.revokeObjectURL(img.src);
+  };img.onerror=reject;img.src=URL.createObjectURL(file);
+ });
+}
+function extractEquipmentCandidates(text){
+ const cleaned=String(text||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)),found=new Set();
+ for(const m of cleaned.matchAll(/(^|[^0-9])([0-9]{5,6})(?![0-9])/gm))found.add(m[2]);
+ return [...found];
+}
 $('readBtn').addEventListener('click',async()=>{
  const f=$('imageFile').files[0];if(!f||!db)return;
- $('readBtn').disabled=true;setStatus('تتم قراءة الصورة… قد يستغرق ذلك بعض الوقت حسب حجمها.');
+ $('readBtn').disabled=true;setStatus('جاري تكبير الصورة وتحسين وضوح الأرقام…');let worker=null;
  try{
-  const out=await Tesseract.recognize(f,'eng',{logger:m=>{if(m.status==='recognizing text')setStatus('قراءة الصورة: '+Math.round((m.progress||0)*100)+'%')}});
-  const found=[...new Set((out.data.text.match(/[0-9٠-٩][0-9٠-٩\s-]{2,14}[0-9٠-٩]/g)||[]).map(normalize).filter(x=>x.length===5||x.length===6))];
+  const canvases=await makeOcrCanvases(f),all=new Set();
+  worker=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')setStatus('قراءة الصورة المحسّنة: '+Math.round((m.progress||0)*100)+'%')}});
+  for(let i=0;i<canvases.length;i++){
+   for(const psm of ['11','6']){
+    await worker.setParameters({tessedit_char_whitelist:'0123456789',tessedit_pageseg_mode:psm,preserve_interword_spaces:'1'});
+    const out=await worker.recognize(canvases[i]);extractEquipmentCandidates(out.data.text).forEach(n=>all.add(n));
+   }
+  }
+  const found=[...all].filter(x=>x.length===5||x.length===6);
   $('numbers').value=found.join('\n');$('reviewPanel').classList.remove('hidden');$('resultPanel').classList.add('hidden');
-  setStatus('انتهت القراءة. راجع الأرقام المستخرجة قبل المطابقة.');$('reviewPanel').scrollIntoView({behavior:'smooth',block:'start'});
- }catch(e){setStatus('تعذرت قراءة الصورة. يمكنك إدخال أرقام المعدات يدوياً في مربع المراجعة.');$('reviewPanel').classList.remove('hidden')}
- finally{$('readBtn').disabled=false}
+  setStatus('اكتملت '+(canvases.length*2)+' محاولات قراءة وتحسين. عُثر على '+found.length+' رقماً مرشحاً؛ راجع القائمة قبل المطابقة.');
+  $('reviewPanel').scrollIntoView({behavior:'smooth',block:'start'});
+ }catch(e){console.error(e);setStatus('لم تنجح قراءة الصورة. جرّب صورة أوضح أو قصّ الجدول، ويمكنك إدخال الأرقام يدوياً.');$('reviewPanel').classList.remove('hidden')}
+ finally{if(worker)await worker.terminate();$('readBtn').disabled=false}
 });
 function resolveNumber(raw){
  // أرقام المعدات ست خانات فقط. عند قراءة خمس خانات نضيف صفراً بعد أول ثلاث خانات حصراً.
@@ -113,6 +141,19 @@ $('copyBtn').addEventListener('click',async()=>{
  try{await navigator.clipboard.writeText(lines.join('\n'));$('copyBtn').textContent='تم النسخ'}catch(e){alert('تعذر النسخ من المتصفح')}
 });
 $('printBtn').addEventListener('click',()=>window.print());
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
+$('exportHtmlBtn').addEventListener('click',async()=>{
+ const matched=lastRows.filter(x=>x.lat!==null&&x.lon!==null);
+ if(!matched.length){alert('لا توجد نتائج بمواقع معروفة لتحويلها.');return}
+ const body=matched.map(x=>'<tr><td>'+escapeHtml(x.id)+'</td><td dir="ltr">'+x.lat+', '+x.lon+'</td><td><a href="https://www.google.com/maps?q='+encodeURIComponent(x.lat+','+x.lon)+'">فتح الموقع على Google Maps</a></td></tr>').join('');
+ const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>نتائج مواقع المعدات</title><style>body{font-family:Tahoma,Arial,sans-serif;background:#f3f6fa;color:#17324b;margin:0;padding:22px}main{max-width:850px;margin:auto;background:#fff;border-radius:15px;padding:20px;box-shadow:0 5px 22px #0001}h1{text-align:center;color:#0b3c68;font-size:23px}p{text-align:center;color:#65788c;font-size:13px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #cbd9e7;padding:13px 9px;text-align:center}th{background:#e6f1fb;color:#123c62}a{color:#075fa8;font-weight:bold;text-decoration:none}@media(max-width:560px){body{padding:8px}main{padding:10px}th,td{font-size:12px;padding:9px 5px}}</style></head><body><main><h1>نتائج مطابقة مواقع المعدات</h1><p>عدد المعدات ذات المواقع المطابقة: '+matched.length+'</p><table><thead><tr><th>رقم المعدة</th><th>الإحداثيات</th><th>رابط الموقع</th></tr></thead><tbody>'+body+'</tbody></table></main></body></html>';
+ const blob=new Blob([html],{type:'text/html;charset=utf-8'}),file=new File([blob],'equipment-location-results.html',{type:'text/html'});
+ try{
+  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'نتائج مواقع المعدات',text:'نتائج مطابقة مواقع المعدات'});
+  else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='equipment-location-results.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);alert('تم إنشاء صفحة HTML وتنزيلها. أرفق الملف في محادثة WhatsApp لمشاركته.')}
+ }catch(err){if(err.name!=='AbortError')alert('تعذرت المشاركة المباشرة. يمكنك تنزيل صفحة HTML وإرفاقها يدوياً في WhatsApp.')}
+});
+
 loadDb();
 </script>
 </body>
