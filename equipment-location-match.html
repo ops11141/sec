@@ -36,7 +36,7 @@ footer{text-align:center;color:#8392a2;font-size:12px;padding:0 15px 25px}
 </section>
 <section class="panel hidden" id="reviewPanel">
 <h2>٢. مراجعة الأرقام المستخرجة</h2>
-<p class="hint">راجع الأرقام قبل البحث. يمكنك تعديلها أو حذف أي رقم غير مطلوب. كل رقم في سطر مستقل.</p>
+<p class="hint">راجع الأرقام قبل البحث. أرقام المعدات من ست خانات؛ إذا ظهر الرقم بخمس خانات فسيضيف النظام صفراً بعد أول ثلاث خانات فقط. كل رقم في سطر مستقل.</p>
 <textarea id="numbers" spellcheck="false" placeholder="مثال:&#10;667009&#10;60415&#10;604018"></textarea>
 <div class="actions"><button class="btn" id="matchBtn">مطابقة المواقع</button><button class="btn secondary" id="clearBtn">مسح الأرقام</button></div>
 </section>
@@ -45,7 +45,7 @@ footer{text-align:center;color:#8392a2;font-size:12px;padding:0 15px 25px}
 <div class="stats" id="stats"></div>
 <div class="tablewrap"><table><thead><tr><th>رقم المعدة في الصورة</th><th>رقم المعدة المعتمد</th><th>الإحداثيات</th><th>الموقع</th><th>حالة المطابقة</th></tr></thead><tbody id="results"></tbody></table></div>
 <div class="actions"><button class="btn secondary" id="copyBtn">نسخ الجدول</button><button class="btn secondary" id="printBtn">طباعة النتائج</button></div>
-<p class="small">إذا كان للمعدة أكثر من موقع، يظهر كل موقع في صف مستقل. لا يتم اعتماد تصحيح الصفر تلقائياً إلا عند وجود تطابق وحيد في قاعدة البيانات؛ أما الاحتمالات المتعددة فتظهر للمراجعة.</p>
+<p class="small">إذا كان للمعدة أكثر من موقع، يظهر كل موقع في صف مستقل. رقم المعدة ست خانات. إذا قرأت الصورة خمس خانات فقط، يضاف الصفر بعد الخانة الثالثة حصراً (مثال 17203 ← 172003). لا يجرب النظام أي موضع آخر للصفر.</p>
 </section>
 </main>
 <footer>صفحة مستقلة — لا تغيّر بيانات المعدات أو الصفحة الرئيسية.</footer>
@@ -69,22 +69,21 @@ $('readBtn').addEventListener('click',async()=>{
  $('readBtn').disabled=true;setStatus('تتم قراءة الصورة… قد يستغرق ذلك بعض الوقت حسب حجمها.');
  try{
   const out=await Tesseract.recognize(f,'eng',{logger:m=>{if(m.status==='recognizing text')setStatus('قراءة الصورة: '+Math.round((m.progress||0)*100)+'%')}});
-  const found=[...new Set((out.data.text.match(/[0-9٠-٩][0-9٠-٩\s-]{2,14}[0-9٠-٩]/g)||[]).map(normalize).filter(x=>x.length>=4&&x.length<=9))];
+  const found=[...new Set((out.data.text.match(/[0-9٠-٩][0-9٠-٩\s-]{2,14}[0-9٠-٩]/g)||[]).map(normalize).filter(x=>x.length===5||x.length===6))];
   $('numbers').value=found.join('\n');$('reviewPanel').classList.remove('hidden');$('resultPanel').classList.add('hidden');
   setStatus('انتهت القراءة. راجع الأرقام المستخرجة قبل المطابقة.');$('reviewPanel').scrollIntoView({behavior:'smooth',block:'start'});
  }catch(e){setStatus('تعذرت قراءة الصورة. يمكنك إدخال أرقام المعدات يدوياً في مربع المراجعة.');$('reviewPanel').classList.remove('hidden')}
  finally{$('readBtn').disabled=false}
 });
 function resolveNumber(raw){
- const direct=db.records[raw];if(direct)return {keys:[raw],status:'تطابق مباشر'};
- const candidates=Object.keys(db.records).filter(k=>{
-  if(k.length!==raw.length+1)return false;
-  for(let i=0;i<k.length;i++)if(k.slice(0,i)+k.slice(i+1)===raw)return true;
-  return false;
- });
- if(candidates.length===1)return {keys:candidates,status:'تصحيح صفر — تطابق وحيد'};
- if(candidates.length>1)return {keys:candidates,status:'احتمالات متعددة'};
- return {keys:[],status:'غير موجود'};
+ // أرقام المعدات ست خانات فقط. عند قراءة خمس خانات نضيف صفراً بعد أول ثلاث خانات حصراً.
+ if(raw.length===6 && db.records[raw])return {keys:[raw],status:'تطابق مباشر'};
+ if(raw.length===5){
+  const corrected=raw.slice(0,3)+'0'+raw.slice(3);
+  if(db.records[corrected])return {keys:[corrected],status:'تصحيح صفر بعد الخانة الثالثة'};
+  return {keys:[],status:'غير موجود بعد التصحيح المحدد'};
+ }
+ return {keys:[],status:'رقم غير مكتمل أو غير صالح (المطلوب 6 خانات)'};
 }
 function render(){
  const nums=[...new Set($('numbers').value.split(/[\s,،;]+/).map(normalize).filter(x=>x.length>=4&&x.length<=9))];
