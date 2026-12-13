@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#092b50">
 <title>مطابقة مواقع المعدات</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 <style>
 :root{--navy:#092b50;--blue:#1262a3;--pale:#eaf3fb;--line:#d7e2ee;--ink:#172b40;--muted:#65788c;--green:#16845b;--red:#b63a3a}
 *{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:var(--ink);font-family:Tahoma,Arial,sans-serif}
@@ -22,6 +23,13 @@ textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:1
 .small{font-size:12px;color:var(--muted);line-height:1.8;margin-top:12px}.hidden{display:none!important}
 footer{text-align:center;color:#8392a2;font-size:12px;padding:0 15px 25px}
 @media(max-width:600px){.hero{font-size:23px}.panel{padding:15px}.upload{display:block}.file{margin-bottom:10px}.btn{width:100%}.actions .btn{width:auto;flex:1}}
+#equipmentMap{height:390px;width:100%;border:1px solid var(--line);border-radius:12px;z-index:1;background:#eaf1f6}
+.map-tools{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+.map-note{font-size:12px;color:var(--muted);line-height:1.8;margin:8px 0 0}
+.leaflet-tooltip.equipment-label{background:#092b50;color:#fff;border:2px solid #fff;border-radius:7px;padding:4px 8px;font:700 12px Tahoma,Arial;box-shadow:0 2px 8px #001b3370;white-space:nowrap}
+.leaflet-tooltip.equipment-label:before{border-top-color:#092b50}
+.leaflet-tooltip.user-label{background:#16845b;color:#fff;border:2px solid #fff;border-radius:7px;padding:4px 8px;font:700 12px Tahoma,Arial;white-space:nowrap}
+@media(max-width:600px){#equipmentMap{height:330px}}
 </style>
 </head>
 <body>
@@ -45,14 +53,23 @@ footer{text-align:center;color:#8392a2;font-size:12px;padding:0 15px 25px}
 <div class="stats" id="stats"></div>
 <div class="tablewrap"><table><thead><tr><th>رقم المعدة في الصورة</th><th>رقم المعدة المعتمد</th><th>الإحداثيات</th><th>الموقع</th><th>حالة المطابقة</th></tr></thead><tbody id="results"></tbody></table></div>
 <div class="actions"><button class="btn secondary" id="copyBtn">نسخ الجدول</button><button class="btn secondary" id="printBtn">طباعة النتائج</button><button class="btn" id="exportHtmlBtn">تحويل النتائج إلى صفحة HTML</button></div>
+<section class="panel hidden" id="mapPanel">
+<h2>٤. خريطة مواقع المعدات</h2>
+<p class="hint">تظهر أسماء المعدات فوق مواقعها مباشرة دون الحاجة للضغط على العلامة. يمكنك التكبير والتصغير وتحريك الخريطة لرؤية المواقع المتقاربة.</p>
+<div class="map-tools"><button class="btn" id="locateBtn" type="button">تحديد موقعي وترتيب الأقرب</button><span id="mapStatus" class="small">الخريطة تعرض جميع المواقع المطابقة.</span></div>
+<div id="equipmentMap" role="img" aria-label="خريطة تفاعلية لمواقع المعدات"></div>
+<div id="nearestList" class="small"></div>
+<p class="map-note">المسافات المعروضة عند تحديد موقعك هي مسافات جغرافية مباشرة وليست مسافات قيادة على الطرق.</p>
+</section>
 <p class="small">إذا كان للمعدة أكثر من موقع، يظهر كل موقع في صف مستقل. رقم المعدة ست خانات. إذا قرأت الصورة خمس خانات فقط، يضاف الصفر بعد الخانة الثالثة حصراً (مثال 17203 ← 172003). لا يجرب النظام أي موضع آخر للصفر.</p>
 </section>
 </main>
 <footer>صفحة مستقلة — لا تغيّر بيانات المعدات أو الصفحة الرئيسية.</footer>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 const DB_URL='https://raw.githubusercontent.com/ops11141/sec/main/data/equipment-lookup.json';
-let db=null, lastRows=[];
+let db=null, lastRows=[], equipmentMap=null, equipmentLayer=null, userLayer=null;
 const $=id=>document.getElementById(id);
 function setStatus(s){$('status').textContent=s}
 function normalize(s){return String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^0-9]/g,'')}
@@ -131,7 +148,7 @@ function render(){
   return '<tr><td class="ltr">'+x.raw+'</td><td class="ltr">'+x.id+'</td><td class="ltr">'+coords+'</td><td>'+link+'</td><td><span class="tag '+tag+'">'+x.status+'</span></td></tr>';
  }).join('');
  $('stats').innerHTML='<span class="stat">الأرقام: '+nums.length+'</span><span class="stat">مطابق: '+matched+'</span><span class="stat">تصحيح صفر: '+corrected+'</span><span class="stat">غير موجود: '+missing+'</span><span class="stat">بحاجة لمراجعة: '+ambiguous+'</span>';
- $('resultPanel').classList.remove('hidden');$('resultPanel').scrollIntoView({behavior:'smooth',block:'start'});
+ $('resultPanel').classList.remove('hidden');drawEquipmentMap();$('resultPanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
 $('matchBtn').addEventListener('click',()=>{if(!db){setStatus('قاعدة البيانات غير متاحة حالياً.');return}render()});
 $('clearBtn').addEventListener('click',()=>{$('numbers').value='';$('resultPanel').classList.add('hidden')});
@@ -141,6 +158,52 @@ $('copyBtn').addEventListener('click',async()=>{
  try{await navigator.clipboard.writeText(lines.join('\n'));$('copyBtn').textContent='تم النسخ'}catch(e){alert('تعذر النسخ من المتصفح')}
 });
 $('printBtn').addEventListener('click',()=>window.print());
+
+function drawEquipmentMap(){
+ const valid=lastRows.filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon)&&x.lat!==0&&x.lon!==0);
+ const panel=$('mapPanel');
+ if(!valid.length){panel.classList.add('hidden');return}
+ panel.classList.remove('hidden');
+ if(!window.L){$('mapStatus').textContent='تعذر تحميل مكتبة الخريطة. تحقق من اتصال الإنترنت.';return}
+ if(!equipmentMap){
+  equipmentMap=L.map('equipmentMap',{scrollWheelZoom:true}).setView([valid[0].lat,valid[0].lon],13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(equipmentMap);
+  equipmentLayer=L.featureGroup().addTo(equipmentMap);
+  userLayer=L.featureGroup().addTo(equipmentMap);
+ }else{equipmentLayer.clearLayers();userLayer.clearLayers()}
+ valid.forEach(x=>{
+  const marker=L.marker([x.lat,x.lon]).addTo(equipmentLayer);
+  marker.bindTooltip(escapeHtml(x.id),{permanent:true,direction:'top',offset:[0,-12],className:'equipment-label',opacity:1});
+  marker.bindPopup('<b>المعدة '+escapeHtml(x.id)+'</b><br><span dir="ltr">'+x.lat+', '+x.lon+'</span><br><a target="_blank" rel="noopener" href="https://www.google.com/maps?q='+x.lat+','+x.lon+'">فتح في Google Maps</a>');
+ });
+ equipmentMap.fitBounds(equipmentLayer.getBounds().pad(0.18),{maxZoom:16});
+ $('mapStatus').textContent='تم عرض '+valid.length+' موقعاً. أسماء المعدات ظاهرة فوق العلامات.';
+ setTimeout(()=>equipmentMap.invalidateSize(),200);
+}
+function distanceKm(aLat,aLon,bLat,bLon){
+ const rad=v=>v*Math.PI/180,R=6371,dLat=rad(bLat-aLat),dLon=rad(bLon-aLon);
+ const q=Math.sin(dLat/2)**2+Math.cos(rad(aLat))*Math.cos(rad(bLat))*Math.sin(dLon/2)**2;
+ return 2*R*Math.asin(Math.sqrt(q));
+}
+$('locateBtn').addEventListener('click',()=>{
+ if(!navigator.geolocation){$('mapStatus').textContent='المتصفح لا يدعم تحديد الموقع.';return}
+ $('locateBtn').disabled=true;$('mapStatus').textContent='جارٍ تحديد موقعك…';
+ navigator.geolocation.getCurrentPosition(pos=>{
+  const lat=pos.coords.latitude,lon=pos.coords.longitude;
+  userLayer.clearLayers();
+  const me=L.circleMarker([lat,lon],{radius:9,color:'#fff',weight:3,fillColor:'#16845b',fillOpacity:1}).addTo(userLayer);
+  me.bindTooltip('موقعك الحالي',{permanent:true,direction:'top',offset:[0,-10],className:'user-label'});
+  const sorted=lastRows.filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon)&&x.lat!==0&&x.lon!==0)
+   .map(x=>({...x,distance:distanceKm(lat,lon,x.lat,x.lon)})).sort((a,b)=>a.distance-b.distance);
+  $('nearestList').innerHTML='<b>ترتيب المعدات من الأقرب إلى الأبعد:</b><br>'+sorted.map((x,i)=>(i+1)+'. المعدة <b>'+escapeHtml(x.id)+'</b> — '+x.distance.toFixed(2)+' كم').join('<br>');
+  $('mapStatus').textContent='تم تحديد موقعك وترتيب '+sorted.length+' موقعاً حسب المسافة المباشرة.';
+  equipmentMap.fitBounds(L.featureGroup([equipmentLayer,userLayer]).getBounds().pad(0.18),{maxZoom:16});
+  $('locateBtn').disabled=false;
+ },err=>{
+  $('mapStatus').textContent=err.code===1?'لم تسمح بالوصول إلى موقعك. فعّل إذن الموقع للمتصفح.':'تعذر تحديد الموقع حالياً. حاول مرة أخرى.';
+  $('locateBtn').disabled=false;
+ },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+});
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
 $('exportHtmlBtn').addEventListener('click',async()=>{
  const matched=lastRows.filter(x=>x.lat!==null&&x.lon!==null);
