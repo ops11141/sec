@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#092b50">
+<title>مطابقة مواقع المعدات</title>
+<style>
+:root{--navy:#092b50;--blue:#1262a3;--pale:#eaf3fb;--line:#d7e2ee;--ink:#172b40;--muted:#65788c;--green:#16845b;--red:#b63a3a}
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:var(--ink);font-family:Tahoma,Arial,sans-serif}
+header{background:linear-gradient(120deg,#071f3b,#104d80);color:#fff;padding:27px 18px 34px}
+.wrap{max-width:1050px;margin:auto;padding:0 16px}
+.brand{font-size:13px;opacity:.8;letter-spacing:.4px}.hero{font-size:27px;font-weight:800;margin:9px 0}.sub{font-size:14px;opacity:.85;line-height:1.8}
+main{margin:-17px auto 40px;position:relative}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 8px 24px #173c5c0c}
+h2{font-size:17px;margin:0 0 12px}.hint{font-size:13px;color:var(--muted);line-height:1.8;margin:0 0 14px}
+.upload{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.file{flex:1;min-width:220px;border:1px dashed #9bb4cc;background:#f8fbfe;border-radius:12px;padding:15px}
+input[type=file]{max-width:100%;font:inherit}.btn{border:0;border-radius:10px;background:var(--blue);color:#fff;font-weight:700;padding:12px 20px;font-size:14px;cursor:pointer}.btn:disabled{opacity:.45;cursor:not-allowed}.btn.secondary{background:#e8eff6;color:var(--navy)}
+#status{font-size:13px;color:var(--muted);margin-top:12px;min-height:20px}.preview{display:none;max-width:100%;max-height:300px;object-fit:contain;margin-top:14px;border-radius:10px;border:1px solid var(--line)}
+textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:10px;padding:12px;font:16px/1.8 Tahoma,Arial;resize:vertical;direction:ltr;text-align:left}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.stats{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}.stat{background:var(--pale);border-radius:10px;padding:9px 13px;font-size:13px}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}table{width:100%;border-collapse:collapse;min-width:650px}th{background:#e8f2fc;color:#102e4b}th,td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:center;font-size:14px}tr:last-child td{border-bottom:0}.ltr{direction:ltr;unicode-bidi:embed;font-weight:700}.map{color:#075fa8;font-weight:700;text-decoration:none}.map:hover{text-decoration:underline}.tag{display:inline-block;padding:5px 8px;border-radius:20px;background:#e7f6ef;color:var(--green);font-size:12px}.tag.warn{background:#fff3df;color:#9b6200}.tag.bad{background:#ffeded;color:var(--red)}
+.small{font-size:12px;color:var(--muted);line-height:1.8;margin-top:12px}.hidden{display:none!important}
+footer{text-align:center;color:#8392a2;font-size:12px;padding:0 15px 25px}
+@media(max-width:600px){.hero{font-size:23px}.panel{padding:15px}.upload{display:block}.file{margin-bottom:10px}.btn{width:100%}.actions .btn{width:auto;flex:1}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="brand">أدوات الصيانة • السعودية للطاقة</div><div class="hero">مطابقة مواقع المعدات</div><div class="sub">ارفع صورة جدول المعدات، واستخرج أرقامها ثم طابقها مع قاعدة بيانات المواقع وافتح إحداثياتها مباشرة.</div></div></header>
+<main class="wrap">
+<section class="panel">
+<h2>١. رفع صورة التقرير</h2>
+<p class="hint">يدعم صور الجداول التي تحتوي على أكثر من قسم. تتم قراءة الأرقام ثم مطابقتها مع قاعدة بيانات المعدات.</p>
+<div class="upload"><div class="file"><input id="imageFile" type="file" accept="image/*"></div><button class="btn" id="readBtn" disabled>قراءة الصورة</button></div>
+<img id="preview" class="preview" alt="معاينة الصورة">
+<div id="status">جارٍ تجهيز الاتصال بقاعدة بيانات المعدات…</div>
+</section>
+<section class="panel hidden" id="reviewPanel">
+<h2>٢. مراجعة الأرقام المستخرجة</h2>
+<p class="hint">راجع الأرقام قبل البحث. يمكنك تعديلها أو حذف أي رقم غير مطلوب. كل رقم في سطر مستقل.</p>
+<textarea id="numbers" spellcheck="false" placeholder="مثال:&#10;667009&#10;60415&#10;604018"></textarea>
+<div class="actions"><button class="btn" id="matchBtn">مطابقة المواقع</button><button class="btn secondary" id="clearBtn">مسح الأرقام</button></div>
+</section>
+<section class="panel hidden" id="resultPanel">
+<h2>٣. نتائج مطابقة المواقع</h2>
+<div class="stats" id="stats"></div>
+<div class="tablewrap"><table><thead><tr><th>رقم المعدة في الصورة</th><th>رقم المعدة المعتمد</th><th>الإحداثيات</th><th>الموقع</th><th>حالة المطابقة</th></tr></thead><tbody id="results"></tbody></table></div>
+<div class="actions"><button class="btn secondary" id="copyBtn">نسخ الجدول</button><button class="btn secondary" id="printBtn">طباعة النتائج</button></div>
+<p class="small">إذا كان للمعدة أكثر من موقع، يظهر كل موقع في صف مستقل. لا يتم اعتماد تصحيح الصفر تلقائياً إلا عند وجود تطابق وحيد في قاعدة البيانات؛ أما الاحتمالات المتعددة فتظهر للمراجعة.</p>
+</section>
+</main>
+<footer>صفحة مستقلة — لا تغيّر بيانات المعدات أو الصفحة الرئيسية.</footer>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+const DB_URL='https://raw.githubusercontent.com/ops11141/sec/main/data/equipment-lookup.json';
+let db=null, lastRows=[];
+const $=id=>document.getElementById(id);
+function setStatus(s){$('status').textContent=s}
+function normalize(s){return String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^0-9]/g,'')}
+async function loadDb(){
+ try{const r=await fetch(DB_URL,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);db=await r.json();$('readBtn').disabled=false;setStatus('قاعدة البيانات جاهزة — '+Object.keys(db.records||{}).length.toLocaleString('en')+' مفتاح معدات.')}
+ catch(e){setStatus('تعذر تحميل قاعدة البيانات. تحقق من اتصال الإنترنت ثم أعد تحميل الصفحة.')}
+}
+$('imageFile').addEventListener('change',e=>{
+ const f=e.target.files[0];if(!f)return;
+ $('preview').src=URL.createObjectURL(f);$('preview').style.display='block';$('readBtn').disabled=!db;
+});
+$('readBtn').addEventListener('click',async()=>{
+ const f=$('imageFile').files[0];if(!f||!db)return;
+ $('readBtn').disabled=true;setStatus('تتم قراءة الصورة… قد يستغرق ذلك بعض الوقت حسب حجمها.');
+ try{
+  const out=await Tesseract.recognize(f,'eng',{logger:m=>{if(m.status==='recognizing text')setStatus('قراءة الصورة: '+Math.round((m.progress||0)*100)+'%')}});
+  const found=[...new Set((out.data.text.match(/[0-9٠-٩][0-9٠-٩\s-]{2,14}[0-9٠-٩]/g)||[]).map(normalize).filter(x=>x.length>=4&&x.length<=9))];
+  $('numbers').value=found.join('\n');$('reviewPanel').classList.remove('hidden');$('resultPanel').classList.add('hidden');
+  setStatus('انتهت القراءة. راجع الأرقام المستخرجة قبل المطابقة.');$('reviewPanel').scrollIntoView({behavior:'smooth',block:'start'});
+ }catch(e){setStatus('تعذرت قراءة الصورة. يمكنك إدخال أرقام المعدات يدوياً في مربع المراجعة.');$('reviewPanel').classList.remove('hidden')}
+ finally{$('readBtn').disabled=false}
+});
+function resolveNumber(raw){
+ const direct=db.records[raw];if(direct)return {keys:[raw],status:'تطابق مباشر'};
+ const candidates=Object.keys(db.records).filter(k=>{
+  if(k.length!==raw.length+1)return false;
+  for(let i=0;i<k.length;i++)if(k.slice(0,i)+k.slice(i+1)===raw)return true;
+  return false;
+ });
+ if(candidates.length===1)return {keys:candidates,status:'تصحيح صفر — تطابق وحيد'};
+ if(candidates.length>1)return {keys:candidates,status:'احتمالات متعددة'};
+ return {keys:[],status:'غير موجود'};
+}
+function render(){
+ const nums=[...new Set($('numbers').value.split(/[\s,،;]+/).map(normalize).filter(x=>x.length>=4&&x.length<=9))];
+ const rows=[];let matched=0,missing=0,ambiguous=0,corrected=0;
+ nums.forEach(n=>{
+  const m=resolveNumber(n);
+  if(m.keys.length===1){matched++;if(m.status.includes('تصحيح'))corrected++;
+   (db.records[m.keys[0]]||[]).forEach(rec=>{const lat=Number(rec[1]),lon=Number(rec[2]);if(!lat&&!lon)return;rows.push({raw:n,id:m.keys[0],lat,lon,status:m.status})});
+  }else if(m.keys.length>1){ambiguous++;rows.push({raw:n,id:m.keys.join(' / '),lat:null,lon:null,status:m.status})}
+  else{missing++;rows.push({raw:n,id:'—',lat:null,lon:null,status:m.status})}
+ });
+ lastRows=rows;
+ $('results').innerHTML=rows.map(x=>{
+  const coords=x.lat!==null?x.lat+', '+x.lon:'—';
+  const link=x.lat!==null?'<a class="map" target="_blank" rel="noopener" href="https://www.google.com/maps?q='+x.lat+','+x.lon+'">فتح الموقع</a>':'—';
+  const tag=x.status==='غير موجود'?'bad':x.status==='احتمالات متعددة'?'warn':'';
+  return '<tr><td class="ltr">'+x.raw+'</td><td class="ltr">'+x.id+'</td><td class="ltr">'+coords+'</td><td>'+link+'</td><td><span class="tag '+tag+'">'+x.status+'</span></td></tr>';
+ }).join('');
+ $('stats').innerHTML='<span class="stat">الأرقام: '+nums.length+'</span><span class="stat">مطابق: '+matched+'</span><span class="stat">تصحيح صفر: '+corrected+'</span><span class="stat">غير موجود: '+missing+'</span><span class="stat">بحاجة لمراجعة: '+ambiguous+'</span>';
+ $('resultPanel').classList.remove('hidden');$('resultPanel').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('matchBtn').addEventListener('click',()=>{if(!db){setStatus('قاعدة البيانات غير متاحة حالياً.');return}render()});
+$('clearBtn').addEventListener('click',()=>{$('numbers').value='';$('resultPanel').classList.add('hidden')});
+$('copyBtn').addEventListener('click',async()=>{
+ const lines=['رقم المعدة في الصورة\tرقم المعدة المعتمد\tالإحداثيات\tرابط الموقع\tالحالة'];
+ lastRows.forEach(x=>{const url=x.lat!==null?'https://www.google.com/maps?q='+x.lat+','+x.lon:'';lines.push([x.raw,x.id,x.lat!==null?x.lat+', '+x.lon:'',url,x.status].join('\t'))});
+ try{await navigator.clipboard.writeText(lines.join('\n'));$('copyBtn').textContent='تم النسخ'}catch(e){alert('تعذر النسخ من المتصفح')}
+});
+$('printBtn').addEventListener('click',()=>window.print());
+loadDb();
+</script>
+</body>
+</html>
