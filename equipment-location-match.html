@@ -36,15 +36,15 @@ footer{text-align:center;color:#8392a2;font-size:12px;padding:0 15px 25px}
 <header><div class="wrap"><div class="brand">أدوات الصيانة • السعودية للطاقة</div><div class="hero">مطابقة مواقع المعدات</div><div class="sub">ارفع صورة جدول المعدات، واستخرج أرقامها ثم طابقها مع قاعدة بيانات المواقع وافتح إحداثياتها مباشرة.</div></div></header>
 <main class="wrap">
 <section class="panel">
-<h2>١. رفع صورة التقرير</h2>
-<p class="hint">تحسين قراءة الأرقام عبر تكبير الصورة ورفع التباين وتجربة أكثر من إعداد OCR. تظهر الأرقام للمراجعة قبل مطابقتها.</p>
+<h2>١. إدخال أرقام المعدات أو رفع صورة</h2>
+<p class="hint">يمكنك كتابة أرقام المعدات يدوياً مباشرة، كل رقم في سطر، أو اختيار صورة تقرير ليقرأ النظام الأرقام تلقائياً. رفع الصورة اختياري وليس شرطاً لاستخدام الخدمة.</p>
 <div class="upload"><div class="file"><input id="imageFile" type="file" accept="image/*"></div><button class="btn" id="readBtn" disabled>قراءة الصورة المحسّنة</button></div>
 <img id="preview" class="preview" alt="معاينة الصورة">
 <div id="status">جارٍ تجهيز الاتصال بقاعدة بيانات المعدات…</div>
 </section>
-<section class="panel hidden" id="reviewPanel">
-<h2>٢. مراجعة الأرقام المستخرجة</h2>
-<p class="hint">راجع الأرقام قبل البحث. أرقام المعدات من ست خانات؛ إذا ظهر الرقم بخمس خانات فسيضيف النظام صفراً بعد أول ثلاث خانات فقط. كل رقم في سطر مستقل.</p>
+<section class="panel" id="reviewPanel">
+<h2>٢. أرقام المعدات</h2>
+<p class="hint">اكتب الأرقام بنفسك أو راجع الأرقام المستخرجة من الصورة. يمكنك إدخال 10 أرقام أو أكثر، كل رقم في سطر مستقل. أرقام المعدات من ست خانات؛ إذا أدخلت خمس خانات يضيف النظام صفراً بعد أول ثلاث خانات فقط.</p>
 <textarea id="numbers" spellcheck="false" placeholder="مثال:&#10;667009&#10;60415&#10;604018"></textarea>
 <div class="actions"><button class="btn" id="matchBtn">مطابقة المواقع</button><button class="btn secondary" id="clearBtn">مسح الأرقام</button></div>
 </section>
