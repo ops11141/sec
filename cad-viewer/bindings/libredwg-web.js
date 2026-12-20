@@ -1905,6 +1905,7 @@ class LibreEntityConverter {
       type: "INSERT",
       ...commonAttrs,
       name,
+      blockHandle: block_header_ref ? libredwg.dwg_ref_get_id(block_header_ref) ?? "" : "",
       insertionPoint,
       xScale: scale ? scale.x : 1,
       yScale: scale ? scale.y : 1,
@@ -3594,6 +3595,9 @@ class LibreDwgConverter {
       }
       emit();
     };
+    // Send layer state (off/frozen/colour) before any entities so the
+    // viewer can honour hidden layers from the first batch.
+    onBatch({ kind: "layers", layers });
     for (const block of blocks) emitBlock(block);
     return {
       entityCount,

@@ -547,6 +547,7 @@ onclick="clearSearch()"
   <button type="button" onclick="exportCurrentDrawingSVG()">📐 SVG متجهي</button>
   <button type="button" onclick="shareCurrentDrawing()">📤 مشاركة الرسم</button>
 </div>
+<div id="drawingExportStatus" class="status" style="display:none"></div>
 
 </div>
 
@@ -610,14 +611,14 @@ onclick="loadDatabase()"
 <div class="muted">قارئ DWG داخلي يعمل داخل الموقع نفسه، مع البحث داخل النصوص والتكبير والتحريك.</div>
 </div>
 <div class="drawing-actions">
-<a class="btn btn-light" href="cad-viewer/index.html?file=../cad/FINAL%20DISPATCH%20-%20UPDATE.dwg&open=cad" target="_blank" rel="noopener">فتح القارئ كاملًا</a>
+<a class="btn btn-light" href="cad-viewer/index.html?v=20261220-sector-hidden-default-1&file=../cad/FINAL%20DISPATCH%20-%20UPDATE.dwg&open=cad" target="_blank" rel="noopener">فتح القارئ كاملًا</a>
 <a class="btn btn-green" href="cad/FINAL%20DISPATCH%20-%20UPDATE.dwg" target="_blank" rel="noopener">فتح ملف DWG</a>
 </div>
 </div>
 
 <div id="fullDrawingStatus" class="status">جاري تحميل قارئ DWG...</div>
 <div class="vector-drawing-viewport" style="height:75vh;min-height:520px">
-  <iframe id="vectorDrawingFrame" src="cad-viewer/index.html?file=../cad/FINAL%20DISPATCH%20-%20UPDATE.dwg&open=cad" title="قارئ DWG الداخلي" loading="eager" allow="fullscreen"></iframe>
+  <iframe id="vectorDrawingFrame" src="cad-viewer/index.html?v=20261220-sector-hidden-default-1&file=../cad/FINAL%20DISPATCH%20-%20UPDATE.dwg&open=cad" title="قارئ DWG الداخلي" loading="eager" allow="fullscreen"></iframe>
 </div>
 <div class="drawing-help">استخدم مربع البحث داخل القارئ للعثور على F-8.13 أو أي نص موجود في الرسم. يدعم التكبير والتحريك على الكمبيوتر والجوال.</div>
 
@@ -1831,17 +1832,35 @@ function initVectorDrawing(){
       if(s) s.textContent="اكتب النص أو رقم المعدة ثم اضغط بحث.";
       enableVectorPan();
     }catch(e){
-      console.error(e);
-      setVectorStatus("⏳ الرسم كبير ويجري تحميله...","status");
+      // HTML DWG viewer frame: readiness arrives via postMessage instead.
+      setVectorStatus("⏳ جاري تحميل الرسم داخل القارئ...","status");
     }
   };
 
-  frame.addEventListener("load",ready);
-  setTimeout(()=>{
-    if(!vectorSvgRoot){
-      setVectorStatus("⏳ ما زال الرسم المتجهي قيد التحميل — انتظر حتى يكتمل تحميل الملف.","status");
+  // The embedded frame is the HTML DWG viewer, not an SVG document, so the
+  // SVG probe above never succeeds; the viewer itself signals readiness.
+  // Register the listener first, then ping the viewer until it answers, so
+  // readiness is caught whether it finished before or after this script ran.
+  let viewerReady=false;
+  const pingViewer=()=>{
+    if(viewerReady) return;
+    try{ frame.contentWindow?.postMessage({type:"cad-viewer-ping"},"*"); }catch(_){}
+  };
+  window.addEventListener("message",(event)=>{
+    if(event.source!==frame.contentWindow) return;
+    if(event.data?.type==="cad-viewer-ready"){
+      viewerReady=true;
+      if(fallback) fallback.hidden=true;
+      setVectorStatus("✅ تم فتح الرسم. جاهز للبحث والتكبير.","status");
     }
-  },15000);
+  });
+  frame.addEventListener("load",()=>{ ready(); pingViewer(); });
+  pingViewer();
+  const pingTimer=setInterval(()=>{
+    if(viewerReady){ clearInterval(pingTimer); return; }
+    pingViewer();
+  },1000);
+  setTimeout(()=>clearInterval(pingTimer),180000);
 }
 function toggleDrawingExportMenu(){
   const menu=document.getElementById("drawingExportTopMenu");
@@ -1922,105 +1941,33 @@ function downloadBlob(blob,name){
   setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
 
+function requestViewerCapture(type){
+  const frame=document.getElementById("vectorDrawingFrame");
+  if(!frame || !frame.contentWindow){
+    setDrawingExportStatus("❌ قارئ الرسم لم يجهز بعد.");
+    return false;
+  }
+  // Photograph the embedded DWG viewer itself, through the same code as
+  // the full viewer's camera button, so the image is the sub-drawing on
+  // screen inside its frame. The old path exported a stale legacy SVG
+  // viewBox, which showed a different part of the sheet.
+  frame.contentWindow.postMessage({type},"*");
+  return true;
+}
+
 async function exportCurrentDrawingSVG(){
-  try{
-    setDrawingExportStatus("جاري تجهيز SVG المتجهي...");
-    const data=getCurrentVectorExport();
-    const blob=new Blob([data.svgText],{type:"image/svg+xml;charset=utf-8"});
-    downloadBlob(blob,getDrawingFileBase()+".svg");
-    setDrawingExportStatus("✅ تم تصدير SVG بجودة متجهية عالية.");
-  }catch(error){
-    console.error(error);
-    setDrawingExportStatus("❌ "+error.message);
-  }
+  setDrawingExportStatus("ℹ️ التصدير المتجهي SVG غير متاح في قارئ DWG الحالي؛ استخدم PNG عالي الجودة لتصوير الرسمة المعروضة.");
 }
-
 async function exportCurrentDrawingPNG(){
-  try{
-    setDrawingExportStatus("جاري إنشاء صورة PNG عالية الجودة...");
-    const data=getCurrentVectorExport();
-    const blob=new Blob([data.svgText],{type:"image/svg+xml;charset=utf-8"});
-    const url=URL.createObjectURL(blob);
-    const image=new Image();
-    image.decoding="async";
-    image.onload=()=>{
-      try{
-        const canvas=document.createElement("canvas");
-        canvas.width=data.width;
-        canvas.height=data.height;
-        const ctx=canvas.getContext("2d");
-        ctx.fillStyle="#050505";
-        ctx.fillRect(0,0,canvas.width,canvas.height);
-        ctx.drawImage(image,0,0,data.width,data.height);
-        canvas.toBlob(png=>{
-          URL.revokeObjectURL(url);
-          if(!png) throw new Error("تعذر إنشاء ملف PNG.");
-          downloadBlob(png,getDrawingFileBase()+".png");
-          setDrawingExportStatus("✅ تم تصدير PNG — "+data.width+"×"+data.height+" بكسل.");
-        },"image/png");
-      }catch(error){
-        URL.revokeObjectURL(url);
-        console.error(error);
-        setDrawingExportStatus("❌ "+error.message);
-      }
-    };
-    image.onerror=()=>{
-      URL.revokeObjectURL(url);
-      setDrawingExportStatus("❌ تعذر تحويل الرسم إلى صورة PNG. استخدم SVG المتجهي.");
-    };
-    image.src=url;
-  }catch(error){
-    console.error(error);
-    setDrawingExportStatus("❌ "+error.message);
+  if(requestViewerCapture("cad-viewer-capture")){
+    setDrawingExportStatus("📸 جاري تصوير الرسمة المعروضة داخل إطارها بجودة عالية...");
   }
 }
-
 async function shareCurrentDrawing(){
-  try{
-    setDrawingExportStatus("جاري تجهيز الرسم للمشاركة...");
-    const data=getCurrentVectorExport();
-    const svgBlob=new Blob([data.svgText],{type:"image/svg+xml;charset=utf-8"});
-    const base=getDrawingFileBase();
-    const pngBlob=await new Promise((resolve,reject)=>{
-      const url=URL.createObjectURL(svgBlob);
-      const image=new Image();
-      image.onload=()=>{
-        try{
-          const canvas=document.createElement("canvas");
-          canvas.width=data.width;
-          canvas.height=data.height;
-          const ctx=canvas.getContext("2d");
-          ctx.fillStyle="#050505";
-          ctx.fillRect(0,0,canvas.width,canvas.height);
-          ctx.drawImage(image,0,0,data.width,data.height);
-          canvas.toBlob(blob=>{
-            URL.revokeObjectURL(url);
-            blob?resolve(blob):reject(new Error("تعذر إنشاء صورة المشاركة."));
-          },"image/png");
-        }catch(error){URL.revokeObjectURL(url);reject(error);}
-      };
-      image.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("تعذر تجهيز الرسم."));};
-      image.src=url;
-    });
-
-    const file=new File([pngBlob],base+".png",{type:"image/png"});
-    if(navigator.share && (!navigator.canShare || navigator.canShare({files:[file]}))){
-      await navigator.share({title:"رسم المغذي",text:"رسم كهربائي عالي الجودة",files:[file]});
-      setDrawingExportStatus("✅ تم فتح خيارات المشاركة.");
-    }else{
-      downloadBlob(pngBlob,base+".png");
-      setDrawingExportStatus("ℹ️ المشاركة المباشرة غير متاحة على هذا الجهاز، فتم تنزيل PNG عالي الجودة.");
-    }
-  }catch(error){
-    if(error?.name==="AbortError"){
-      setDrawingExportStatus("تم إلغاء المشاركة.");
-      return;
-    }
-    console.error(error);
-    setDrawingExportStatus("❌ "+error.message);
+  if(requestViewerCapture("cad-viewer-share")){
+    setDrawingExportStatus("📤 جاري تجهيز صورة الرسمة المعروضة للمشاركة...");
   }
 }
-
 function resetVectorView(){
   if(vectorSvgRoot && vectorBaseViewBox){
     const v=vectorBaseViewBox;
@@ -2116,6 +2063,7 @@ document
    البداية
 ------------------------------------------ */
 
+initVectorDrawing();
 loadDatabase();
 
 </script>
