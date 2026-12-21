@@ -130,7 +130,7 @@ header h1{font-size:17px;font-weight:700}header .sub{font-size:11.5px;color:var(
 #results .more{text-align:center;color:#7fc7a5;font-weight:700}
 .maplibregl-ctrl-group{background:#10161c!important}.maplibregl-ctrl-group button{filter:invert(.85)}
 </style>
-<link rel="stylesheet" href="theme.css?v=20261221-inner-30"></head>
+<link rel="stylesheet" href="theme.css?v=20261221-inner-31"></head>
 <body>
 <div id="app">
 <header>
@@ -138,7 +138,7 @@ header h1{font-size:17px;font-weight:700}header .sub{font-size:11.5px;color:var(
   <div><h1>اللوحة الشاملة</h1><div class="sub">شبكة حفر الباطن والقيصومة والذيبية والصداوي — رسمة GEO كما هي</div></div>
   <div class="spacer"></div>
   <button class="hbtn" id="panelToggle" aria-expanded="false" aria-controls="side">☰ اللوحة</button>
-  <a class="hbtn" href="index.html?v=20261221-inner-30">الرئيسية</a>
+  <a class="hbtn" href="index.html?v=20261221-inner-31">الرئيسية</a>
 </header>
 <div id="toolbar">
   <div class="searchwrap">
@@ -244,7 +244,12 @@ function setBase(mode){baseMode=mode;ensureBase(mode);
  localStorage.setItem('dash-base12',mode);
  $('baseSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.base===mode));
  applyGeoVisibility();}
-async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return r.json();}
+async function getJSON(u,tries=2){let err;for(let a=0;a<=tries;a++){try{
+ const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),25000);
+ const r=await fetch(u,{signal:ctl.signal});clearTimeout(tm);
+ if(!r.ok)throw new Error(u+' '+r.status);return await r.json();
+ }catch(e){err=e;if(a<tries)await new Promise(r=>setTimeout(r,1500*(a+1)));}}
+ throw new Error('تعذر جلب '+u.split('?')[0]+' ('+(err&&err.message||err)+')');}
 // إسقاط كاد GEO من جذره (dashboard-32): أُزيلت حقول التصحيح الموضعية المتراكمة كلها.
 // المرجع بأمر محمد تطابق صورة الأقمار مع الخريطة خصوصًا وسط المدينة، لا موقع مفتاح واحد؛
 // ABS-725 ليست مرجع ملاءمة ولا وزن لها. فحص التراكب البصري على بلاطات Esri World Imagery
@@ -881,6 +886,104 @@ function refreshProjection(){
  if(curFeeder){const mf=manualFeeder(curFeeder);
   if(mf)showManualFeeder(mf.st,mf.f,true);else showFeeder(curFeeder,true);}
  drawGeoTexts();loadGeoChunks();}
+function buildUI(){
+ const ss=$('stationSel');
+ ss.innerHTML='<option value="">كل المحطات</option>';
+ for(const s of MANUAL_STATIONS){
+  const o=document.createElement('option');o.value=s.name;
+  o.textContent=`${s.name} (عدد المغذيات: ${fmt(s.feeders.length)})`;ss.appendChild(o);}
+ const fillFeeders=station=>{
+  const fs=$('feederSel');fs.innerHTML='<option value="">كل المغذيات</option>';
+  for(const s of MANUAL_STATIONS){
+   if(station&&s.name!==station)continue;
+   const g=document.createElement('optgroup');g.label=s.name;
+   for(const f of s.feeders){const o=document.createElement('option');o.value=f.id;
+    o.textContent=`${f.name} (${fmt(f.eq.length)} معدة في الرسمة)`;g.appendChild(o);}
+   fs.appendChild(g);}};
+ fillFeeders('');
+ ss.onchange=()=>{curStation=ss.value;fillFeeders(curStation);
+  if(curStation){const s=MANUAL_STATIONS.find(x=>x.name===curStation);
+   setStatus(`<b>${s.name}</b>: عدد المغذيات <b>${fmt(s.feeders.length)}</b>، مجموع معداتها في الرسمة <b>${fmt(s.feeders.reduce((a,f)=>a+f.eq.length,0))}</b>. اختر مغذيًا لعرض معداته ومساره على الخريطة.`);}
+  else showAll();};
+ $('feederSel').onchange=e=>{const mf=e.target.value?manualFeeder(e.target.value):null;
+  if(mf)showManualFeeder(mf.st,mf.f);else if(e.target.value)showFeeder(e.target.value);else showAll();};
+ $('allBtn').onclick=()=>{ss.value='';curStation='';fillFeeders('');showAll();};
+ $('locateBtn').onclick=()=>navigator.geolocation&&navigator.geolocation.getCurrentPosition(
+  p=>map.flyTo({center:[p.coords.longitude,p.coords.latitude],zoom:15}),
+  ()=>setStatus('تعذر تحديد موقعك، تحقق من إذن الموقع في المتصفح.'));
+ $('baseSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>setBase(b.dataset.base));
+ const layers=$('layers');
+ layers.innerHTML=KIND_LAYERS.map(([k,label])=>`<label class="layer"><input type="checkbox" data-k="${k}" checked> ${label}</label>`).join('')
+  +`<label class="layer"><input type="checkbox" id="ly-oh" checked> ━━ خطوط هوائية (متصلة)</label>
+    <label class="layer"><input type="checkbox" id="ly-ug" checked> ┄┄ كابلات أرضية (متقطعة)</label>
+    <label class="layer"><input type="checkbox" id="ly-labels" checked> 🏷️ المسميات فوق الرموز</label>
+    <label class="layer"><input type="checkbox" id="ly-rest"> إظهار بقية الشبكة باهتة عند اختيار مغذٍّ</label>
+    <div class="small" style="margin:8px 0 4px">معدات أداة «مواقع المعدات» على الخريطة:</div>
+    <label class="layer"><input type="checkbox" data-tool="ABS" checked> مفاتيح ABS من الأداة</label>
+    <label class="layer"><input type="checkbox" data-tool="RMU" checked> RMU من الأداة</label>
+    <label class="layer"><input type="checkbox" data-tool="EOS" checked> قواطع EOS من الأداة</label>
+    <label class="layer"><input type="checkbox" data-tool="NUM,ALNUM,OTHER" checked> المعدات المرقمة من الأداة</label>
+    <div class="small" style="margin:8px 0 4px">بيانات رسمة GEO الكاملة (كل الهندسة والنصوص الأصلية، تظهر بتكبير الخريطة):</div>`
+  +GEO_GROUPS.map(([g,label])=>`<label class="layer"><input type="checkbox" data-geo="${g}" checked> ${label}</label>`).join('')
+  +`<label class="layer"><input type="checkbox" id="ly-geo-texts" checked> نصوص GEO الأصلية كلها</label>
+    <label class="layer"><input type="checkbox" id="ly-geo-xy" checked> إحداثيات X/Y والقياسات النصية</label>`;
+ layers.addEventListener('change',()=>{applyLayerToggles();applyGeoVisibility();});
+ if(EQ.legend)$('legend').innerHTML=EQ.legend.map(l=>`<div class="li">${iconSVG(l.ic,'#d96c5f',18)} ${l.label}</div>`).join('')
+  +`<div class="li"><span class="sw"></span> خط هوائي متصل</div>
+    <div class="li"><span class="sw dash"></span> كابل أرضي متقطع</div>`;
+ if(EQ.stats)$('stats').innerHTML=EQ.stats.map(s=>`<div class="stat"><b>${s[0]}</b><span>${s[1]}</span></div>`).join('')
+  +(TOOL?`<div class="stat"><b>${fmt(TOOL.uniquePoints)}</b><span>معدة من أداة المعدات على الخريطة</span></div>`:'')
+  +`<div class="stat"><b>${fmt(MANUAL_STATIONS.length)}</b><span>محطة مجمعة يدويًا</span></div>`
+  +`<div class="stat"><b>${fmt(MANUAL_STATIONS.reduce((a,s)=>a+s.feeders.length,0))}</b><span>مغذيًا بمعداته من مستطيله</span></div>`;
+ $('sourceNote').textContent=(EQ.sourceNote||'')
+  +' المحطات والمغذيات في القائمتين مجمعة يدويًا محطة محطة من مستطيلات رسوماتها في FINAL DISPATCH، ومعدات كل مغذٍّ من مستطيله فقط بلا استنتاج ربط. إسقاط رسمة GEO مصحح بحقل موضعي متدرج للشبكة والمعدات وحقل مستقل للأراضي والحدود، قِيس منطقة منطقة على الأقمار؛ معدات أداة «مواقع المعدات» ثابتة لا تُزح، والإحداثية الأصلية في البيانات لا تتغير والتصحيح عند العرض فقط. لا يُعتمد على الموضع وحده لتشغيل أو فصل.';
+ setBase(['cad','sat','streets','dark'].includes(localStorage.getItem('dash-base12'))?localStorage.getItem('dash-base12'):'cad');
+ buildSearch();
+}
+function normSearch(v){
+ return String(v??'').toLowerCase()
+  .replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+  .replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+  .replace(/[ً-ْٰـ]/g,'')
+  .replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+  .replace(/[^0-9a-z؀-ۿ]/g,'');
+}
+function buildSearch(){
+ const input=$('search'),box=$('results');let timer,searchSeq=0;
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const stationIdx=[],feederIdx=[],eqIdx=[],toolIdx=[];
+ for(const st of MANUAL_STATIONS){
+  stationIdx.push({st,keys:[normSearch(st.name),normSearch(st.asWritten||'')]});
+  for(const f of st.feeders)feederIdx.push({st,f,keys:[normSearch(f.id),normSearch(f.name),normSearch(st.name),normSearch(f.id+' '+f.name+' '+st.name)]});
+ }
+ EQ.rows.forEach((r,i)=>{if(r[3])eqIdx.push({r,i,keys:[normSearch(r[3]),normSearch(EQ.kinds[r[2]]+' '+r[3])]});});
+ if(TOOL)TOOL.rows.forEach((r,i)=>toolIdx.push({r,i,keys:[normSearch(r[3]),normSearch(TOOL_TYPES[r[2]][0]+' '+r[3]),normSearch(r[2]+' '+r[3])]}));
+ let finalIdx=null,geoIdx=null;
+ const buildGeo=async()=>{if(geoIdx)return;try{const d=await getJSON('data/geo21-search.json?v='+V);
+   geoIdx=d.r.map(r=>{const lay=d.layers[r[3]]||'',net=NET_LAYER.test(lay)||/^(ABS|RMU|EOS)#/.test(r[0]);
+    const c=corrPt(r[1]/1e6,r[2]/1e6,net);return{r,lay,net,lon:c[0],lat:c[1],keys:[normSearch(r[0])]};});
+   GEO_SEARCH_IDX=geoIdx;}catch(e){geoIdx=[];}};
+ const buildFinal=()=>{finalIdx=(FINALONLY&&FINALONLY.items?FINALONLY.items:[]).map(it=>({it,keys:[normSearch(it.n||it.number||''),normSearch((it.f||it.feeder||'')+' '+(it.st||'')+' '+(it.n||it.number||''))]}));};
+ if(FINALONLY)buildFinal();
+ const score=(keys,qn)=>{let best=99;for(const k of keys){if(!k)continue;
+   if(k===qn)best=Math.min(best,0);else if(k.startsWith(qn))best=Math.min(best,1);else if(k.includes(qn))best=Math.min(best,2);}return best;};
+ input.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(()=>doSearch(input.value.trim()),90);});
+ input.addEventListener('focus',()=>{buildGeo();if(input.value.trim())doSearch(input.value.trim());});
+ document.addEventListener('click',e=>{if(!box.contains(e.target)&&e.target!==input)box.style.display='none';});
+ async function doSearch(q){
+  const seq=++searchSeq;
+  if(!q){box.style.display='none';return;}
+  await buildGeo();if(seq!==searchSeq)return;
+  const qn=normSearch(q);if(!qn){box.style.display='none';return;}
+  const groups=[
+   {key:'feeders',title:'المحطات والمغذيات',items:[]},
+   {key:'eq',title:'معدات الشبكة',items:[]},
+   {key:'tool',title:'معدات أداة المواقع',items:[]},
+   {key:'final',title:'من FINAL فقط',items:[]},
+   {key:'geo',title:'نصوص رسمة GEO',items:[]}];
+  for(const x of stationIdx){const sc=score(x.keys,qn);if(sc<99)
+   groups[0].items.push({t:'station',name:x.st.name,sc,sort:x.st.name,
+    label:`🏭 ${x.st.name} (عدد المغذيات: ${fmt(x.st.feeders.length)})`});}
   for(const x of feederIdx){const sc=score(x.keys,qn);if(sc<99)
    groups[0].items.push({t:'f',id:x.f.id,sc,sort:x.f.id,
     label:`🔌 ${x.f.name} — ${x.st.name} • ${fmt(x.f.eq.length)} معدة في الرسمة، ${fmt(x.f.on.length+(x.f.geo?x.f.geo.length:0))} على الخريطة`});}
@@ -941,7 +1044,7 @@ async function init(){
   getJSON('data/dashboard12-rotation.json?v='+V).catch(()=>null),
   getJSON('data/dashboard14-tool-equipment.json?v='+V).catch(()=>null),
   getJSON('data/dashboard-final-only.json?v='+V).catch(()=>null),
-  getJSON('data/manual-stations.json?v=20261221-inner-30').catch(()=>null)]);
+  getJSON('data/manual-stations.json?v=20261221-inner-31').catch(()=>null)]);
  MANUAL_STATIONS=(MANUAL&&MANUAL.stations)||[];
  for(const r of EQ.rows){r[8]=r[0];r[9]=r[1];const c=corrPt(r[0],r[1],1);r[0]=c[0];r[1]=c[1];}
  applyPalette();
@@ -955,7 +1058,7 @@ async function init(){
  map.on('styleimagemissing',e=>{const m=/^ic-(\d+)$/.exec(e.id);
   if(m&&ICONS.icons[+m[1]]&&!map.hasImage(e.id))
    map.addImage(e.id,makeIconImage(+m[1]),{sdf:true,pixelRatio:1.5});});
- await new Promise(r=>map.once('load',r));
+ await Promise.race([new Promise(r=>map.once('load',r)),new Promise((_,rej)=>setTimeout(()=>rej(new Error('تأخر تحميل محرك الخريطة، حدّث الصفحة')),30000))]);
  addDataLayers();addGeoLayers();buildUI();showAll();
  (function loadManifest(tries){getJSON('data/geo21/manifest.json?v='+V).then(m=>{GEO_MANIFEST=m;loadGeoChunks();}).catch(()=>{if(tries<12)setTimeout(()=>loadManifest(tries+1),3000);});})(0);
  map.on('moveend',()=>{loadGeoChunks();applyGeoVisibility();});
@@ -1022,7 +1125,7 @@ async function init(){
  map.on('mouseenter','eq-icons',()=>map.getCanvas().style.cursor='pointer');
  map.on('mouseleave','eq-icons',()=>map.getCanvas().style.cursor='');
 }
-init().catch(e=>{$('loading').textContent='تعذر تحميل اللوحة: '+e.message;});
+init().catch(e=>{console.error(e);const L=$('loading');if(L)L.innerHTML='تعذر تحميل اللوحة: '+e.message+'<br><button onclick="location.reload()" style="margin-top:10px;padding:8px 18px;border-radius:10px;border:0;background:#0b7a55;color:#fff;font:inherit;cursor:pointer">إعادة المحاولة</button>';});
 </script>
-<script src="theme.js?v=20261221-inner-30"></script></body>
+<script src="theme.js?v=20261221-inner-31"></script></body>
 </html>
