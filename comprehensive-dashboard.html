@@ -131,7 +131,17 @@ header h1{font-size:17px;font-weight:700}header .sub{font-size:11.5px;color:var(
 #results .more{text-align:center;color:#7fc7a5;font-weight:700}
 .maplibregl-ctrl-group{background:#10161c!important}.maplibregl-ctrl-group button{filter:invert(.85)}
 </style>
-<link rel="stylesheet" href="theme.css?v=20261222-inner-34"></head>
+<link rel="stylesheet" href="theme.css?v=20261222-inner-35"><!-- PWA آيفون: إضافة للشاشة الرئيسية بملء الشاشة -->
+<link rel="manifest" href="manifest.webmanifest?v=20261222-inner-35">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="قسم الصيانة">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#04150f">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="apple-touch-icon-precomposed" href="logo.png">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=20261222-inner-35">
+</head>
 <body>
 <div id="app">
 <header>
@@ -139,7 +149,7 @@ header h1{font-size:17px;font-weight:700}header .sub{font-size:11.5px;color:var(
   <div><h1>اللوحة الشاملة</h1><div class="sub">شبكة حفر الباطن والقيصومة والذيبية والصداوي — رسمة GEO كما هي</div></div>
   <div class="spacer"></div>
   <button class="hbtn" id="panelToggle" aria-expanded="false" aria-controls="side">☰ اللوحة</button>
-  <a class="hbtn" href="index.html?v=20261222-inner-34">الرئيسية</a>
+  <a class="hbtn" href="index.html?v=20261222-inner-35">الرئيسية</a>
 </header>
 <div id="toolbar">
   <div class="searchwrap">
@@ -1083,7 +1093,7 @@ async function init(){
   getJSON('data/dashboard12-rotation.json?v='+V).catch(()=>null),
   getJSON('data/dashboard14-tool-equipment.json?v='+V).catch(()=>null),
   getJSON('data/dashboard-final-only.json?v='+V).catch(()=>null),
-  getJSON('data/manual-stations.json?v=20261222-inner-34').catch(()=>null)]);
+  getJSON('data/manual-stations.json?v=20261222-inner-35').catch(()=>null)]);
  MANUAL_STATIONS=(MANUAL&&MANUAL.stations)||[];
  for(const r of EQ.rows){r[8]=r[0];r[9]=r[1];const c=corrPt(r[0],r[1],1);r[0]=c[0];r[1]=c[1];}
  applyPalette();
@@ -1166,5 +1176,5 @@ async function init(){
 }
 init().catch(e=>{console.error(e);const L=$('loading');if(L)L.innerHTML='تعذر تحميل اللوحة: '+e.message+'<br><button onclick="location.reload()" style="margin-top:10px;padding:8px 18px;border-radius:10px;border:0;background:#0b7a55;color:#fff;font:inherit;cursor:pointer">إعادة المحاولة</button>';});
 </script>
-<script src="theme.js?v=20261222-inner-34"></script></body>
+<script src="theme.js?v=20261222-inner-35"></script></body>
 </html>

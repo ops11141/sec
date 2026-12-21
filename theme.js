@@ -60,3 +60,15 @@
   }
   if(document.body)addCounter();else document.addEventListener('DOMContentLoaded',addCounter);
 })();
+
+/* تسجيل Service Worker لتطبيق آيفون PWA: بلا تخزين بيانات، والتحديثات فورية */
+(function(){
+  if(!('serviceWorker' in navigator))return;
+  if(window.self!==window.top)return;
+  if(location.protocol!=='https:'&&location.hostname!=='localhost')return;
+  var inCad=/\/cad-viewer\//.test(location.pathname);
+  var swUrl=(inCad?'../':'')+'sw.js?v=20261222-inner-35';
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register(swUrl,{scope:inCad?'../':'./'}).catch(function(){});
+  });
+})();

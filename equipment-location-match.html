@@ -38,10 +38,20 @@ input[type=file]::file-selector-button{background:linear-gradient(135deg,var(--t
 #readBtn:disabled{opacity:.45}
 #status{font-weight:700}
 </style>
-<link rel="stylesheet" href="theme.css?v=20261222-inner-34"></head>
+<link rel="stylesheet" href="theme.css?v=20261222-inner-35"><!-- PWA آيفون: إضافة للشاشة الرئيسية بملء الشاشة -->
+<link rel="manifest" href="manifest.webmanifest?v=20261222-inner-35">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="قسم الصيانة">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#04150f">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="apple-touch-icon-precomposed" href="logo.png">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=20261222-inner-35">
+</head>
 <body>
 <header><div class="wrap"><div class="brand">أدوات الصيانة • السعودية للطاقة</div><div class="hero">مطابقة مواقع المعدات</div><div class="sub">ارفع صورة جدول المعدات، واستخرج أرقامها ثم طابقها مع قاعدة بيانات المواقع وافتح إحداثياتها مباشرة.</div></div></header>
-<nav class="portal-nav"><a class="home" href="index.html?v=20261222-inner-34">⌂ الرئيسية</a><a href="comprehensive-dashboard.html?v=20261222-inner-34">🗺️ اللوحة الشاملة</a><a href="equipment.html?v=20261222-inner-34">⚡ مواقع المعدات</a><a href="meters.html?v=20261222-inner-34">🔢 مواقع العدادات</a><a href="feeders.html?v=20261222-inner-34">🔌 مواقع المغذيات</a></nav>
+<nav class="portal-nav"><a class="home" href="index.html?v=20261222-inner-35">⌂ الرئيسية</a><a href="comprehensive-dashboard.html?v=20261222-inner-35">🗺️ اللوحة الشاملة</a><a href="equipment.html?v=20261222-inner-35">⚡ مواقع المعدات</a><a href="meters.html?v=20261222-inner-35">🔢 مواقع العدادات</a><a href="feeders.html?v=20261222-inner-35">🔌 مواقع المغذيات</a></nav>
 <main class="wrap">
 <section class="panel">
 <h2>١. إدخال أرقام المعدات أو رفع صورة</h2>
@@ -76,7 +86,7 @@ input[type=file]::file-selector-button{background:linear-gradient(135deg,var(--t
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
-const DB_URLS=['data/equipment-lookup.json?v=20261222-inner-34','https://raw.githubusercontent.com/ops11141/sec/main/data/equipment-lookup.json'];
+const DB_URLS=['data/equipment-lookup.json?v=20261222-inner-35','https://raw.githubusercontent.com/ops11141/sec/main/data/equipment-lookup.json'];
 let db=null, lastRows=[], equipmentMap=null, equipmentLayer=null, userLayer=null;
 const $=id=>document.getElementById(id);
 function setStatus(s){$('status').textContent=s}
@@ -387,5 +397,5 @@ $('exportHtmlBtn').addEventListener('click',async()=>{
 
 loadDb();
 </script>
-<script src="theme.js?v=20261222-inner-34"></script></body>
+<script src="theme.js?v=20261222-inner-35"></script></body>
 </html>

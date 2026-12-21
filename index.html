@@ -119,6 +119,16 @@ footer b{color:var(--gold2);font-weight:700}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<!-- PWA آيفون: إضافة للشاشة الرئيسية بملء الشاشة -->
+<link rel="manifest" href="manifest.webmanifest?v=20261222-inner-35">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="قسم الصيانة">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#04150f">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="apple-touch-icon-precomposed" href="logo.png">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=20261222-inner-35">
 </head>
 <body>
 <header>
@@ -132,38 +142,38 @@ footer b{color:var(--gold2);font-weight:700}
 <main>
   <div class="welcome">اختر الدليل الذي تريد استخدامه</div>
   <div class="grid">
-    <a class="card" href="comprehensive-dashboard.html?v=20261222-inner-34">
+    <a class="card" href="comprehensive-dashboard.html?v=20261222-inner-35">
       <span class="badge">الأشمل</span>
       <div class="icon"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/><path d="M6.5 10.5h.01M12 13.5h.01M17.5 9.5h.01" stroke-width="2.6"/></svg></div>
       <h2>اللوحة الشاملة</h2>
       <p>خريطة الشبكة الكهربائية على الواقع بإحداثياتها الفعلية: المعدات والمحولات ومسارات الخطوط والكابلات، مع البحث برقم المعدة والذهاب للموقع. شجرة المحطات والمغذيات وربط المعدات بالمغذيات من ملف FINAL DISPATCH وحده، واختيار المغذي يعرض معداته المربوطة فقط.</p>
       <span class="go">دخول اللوحة الشاملة <svg viewBox="0 0 24 24"><path d="M19 12H5m6-7-7 7 7 7"/></svg></span>
     </a>
-    <a class="card" href="equipment.html?v=20261222-inner-34">
+    <a class="card" href="equipment.html?v=20261222-inner-35">
       <div class="icon"><svg viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/></svg></div>
       <h2>مواقع المعدات</h2>
       <p>البحث عن المحولات والمفاتيح و RMU و ABS و EOS وغيرها، مع الإحداثيات وفتح الموقع على الخريطة.</p>
       <span class="go">دخول مواقع المعدات <svg viewBox="0 0 24 24"><path d="M19 12H5m6-7-7 7 7 7"/></svg></span>
     </a>
-    <a class="card" href="meters.html?v=20261222-inner-34">
+    <a class="card" href="meters.html?v=20261222-inner-35">
       <div class="icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 17h.01M12 17h.01M15.5 17h.01" stroke-width="2.4"/></svg></div>
       <h2>مواقع العدادات</h2>
       <p>البحث برقم الحساب أو الاشتراك أو الرقم التفصيلي وعرض موقع العداد على الخريطة.</p>
       <span class="go">دخول مواقع العدادات <svg viewBox="0 0 24 24"><path d="M19 12H5m6-7-7 7 7 7"/></svg></span>
     </a>
-    <a class="card" href="feeders.html?v=20261222-inner-34">
+    <a class="card" href="feeders.html?v=20261222-inner-35">
       <div class="icon"><svg viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0V8Z"/><path d="M12 17v5"/></svg></div>
       <h2>مواقع المغذيات</h2>
       <p>استعراض مغذيات FINAL DISPATCH ومراجعة الرسم والمعدات المرتبطة بالمغذي.</p>
       <span class="go">دخول مواقع المغذيات <svg viewBox="0 0 24 24"><path d="M19 12H5m6-7-7 7 7 7"/></svg></span>
     </a>
-    <a class="card" href="equipment-location-match.html?v=20261222-inner-34">
+    <a class="card" href="equipment-location-match.html?v=20261222-inner-35">
       <div class="icon"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z"/><circle cx="12" cy="10" r="2.8"/></svg></div>
       <h2>مطابقة مواقع المعدات</h2>
       <p>استخراج أرقام المعدات من الصور ومطابقتها مع قاعدة البيانات وعرض الإحداثيات وروابط المواقع.</p>
       <span class="go">فتح مطابقة مواقع المعدات <svg viewBox="0 0 24 24"><path d="M19 12H5m6-7-7 7 7 7"/></svg></span>
     </a>
-    <a class="card" href="equipment-map-real.html?v=20261222-inner-34">
+    <a class="card" href="equipment-map-real.html?v=20261222-inner-35">
       <div class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9Z"/></svg></div>
       <h2>خريطة المعدات واقعي</h2>
       <p>عرض مواقع المعدات على خريطة واقعية باستخدام MapLibre، مع البحث والتنقل وعرض CAD.</p>
@@ -173,5 +183,5 @@ footer b{color:var(--gold2);font-weight:700}
   <div class="note">يمكنك العودة إلى هذه الصفحة في أي وقت من زر «الرئيسية» داخل الأدلة.</div>
 </main>
 <footer><b>قسم الصيانة</b> • يعمل مباشرة من GitHub Pages بدون خادم خارجي</footer>
-<script src="theme.js?v=20261222-inner-34"></script></body>
+<script src="theme.js?v=20261222-inner-35"></script></body>
 </html>

@@ -1,0 +1,28 @@
+{
+  "name": "قسم الصيانة - مواقع المعدات والعدادات",
+  "short_name": "قسم الصيانة",
+  "description": "مواقع المعدات والعدادات والمغذيات واللوحة الشاملة لشبكة حفر الباطن والقيصومة والذيبية والصداوي",
+  "lang": "ar",
+  "dir": "rtl",
+  "id": ".",
+  "start_url": "./index.html?v=20261222-inner-35",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#04150f",
+  "theme_color": "#04150f",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "1483x1061",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
