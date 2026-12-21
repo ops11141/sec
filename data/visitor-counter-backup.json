@@ -1,0 +1,6 @@
+{
+  "count": 2,
+  "backed_up_at_utc": "2026-12-21T13:23:19Z",
+  "source": "https://sec-visitor-counter.ops11141.workers.dev/count?hit=0",
+  "restore": "أعد إنشاء قاعدة D1 باسم sec-visitor-counter وجدول visitor_counter ثم ضع count هذا الرقم، أو حدّث الصف id=1 به."
+}
