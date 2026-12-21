@@ -107,6 +107,7 @@ header h1{font-size:17px;font-weight:700}header .sub{font-size:11.5px;color:var(
 .seg button.on{background:#234237;color:#cfe8da}
 .tbtn{border-radius:8px;border-width:1px;padding:9px 14px;font-size:13.5px;background:#10161c}
 .tbtn.primary{background:#234237;border-color:#2c5545;color:#cfe8da}
+.tbtn.on{background:#c9a227;border-color:#c9a227;color:#10161c;font-weight:700}
 #side{flex-basis:300px;padding:12px;gap:12px;background:#0b0f12}
 .card{border-radius:12px;padding:12px 14px;background:#0e1419}
 .card h2{font-size:14px;color:#cfe8da;margin-bottom:8px}
@@ -130,7 +131,7 @@ header h1{font-size:17px;font-weight:700}header .sub{font-size:11.5px;color:var(
 #results .more{text-align:center;color:#7fc7a5;font-weight:700}
 .maplibregl-ctrl-group{background:#10161c!important}.maplibregl-ctrl-group button{filter:invert(.85)}
 </style>
-<link rel="stylesheet" href="theme.css?v=20261221-inner-31"></head>
+<link rel="stylesheet" href="theme.css?v=20261222-inner-34"></head>
 <body>
 <div id="app">
 <header>
@@ -138,7 +139,7 @@ header h1{font-size:17px;font-weight:700}header .sub{font-size:11.5px;color:var(
   <div><h1>اللوحة الشاملة</h1><div class="sub">شبكة حفر الباطن والقيصومة والذيبية والصداوي — رسمة GEO كما هي</div></div>
   <div class="spacer"></div>
   <button class="hbtn" id="panelToggle" aria-expanded="false" aria-controls="side">☰ اللوحة</button>
-  <a class="hbtn" href="index.html?v=20261221-inner-31">الرئيسية</a>
+  <a class="hbtn" href="index.html?v=20261222-inner-34">الرئيسية</a>
 </header>
 <div id="toolbar">
   <div class="searchwrap">
@@ -147,6 +148,7 @@ header h1{font-size:17px;font-weight:700}header .sub{font-size:11.5px;color:var(
   </div>
   <select id="stationSel"><option value="">لا محطات مدرجة بعد — تُجمع يدويًا محطة محطة</option></select>
   <select id="feederSel"><option value="">لا مغذيات مدرجة بعد — تُجمع يدويًا محطة محطة</option></select>
+  <button class="tbtn" id="isolateBtn" aria-pressed="false" title="تمييز مسار المغذي المختار ومعداته، مع بقاء كل أرقام المعدات وكل الخطوط الهوائية والأرضية ظاهرة">👁️ عزل المغذي</button>
   <div class="seg" id="baseSeg">
     <button data-base="cad" class="on">📐 كاد GEO</button>
     <button data-base="sat">🛰️ أقمار</button>
@@ -191,7 +193,7 @@ $('sideClose').onclick=()=>setPanel(false);
 $('sideBackdrop').onclick=()=>setPanel(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')setPanel(false);});
 let map, EQ=null, ST=null, ICONS=null, PATHS=null, FPATHS=null, FINALONLY=null, TOOL=null;
-let curFeeder='', curStation='', baseMode='cad', focusEq=false, CAD=null, ROT=null;
+let curFeeder='', curStation='', baseMode='cad', focusEq=false, CAD=null, ROT=null, isolateFeeder=false;
 let selectedTool=-1, selectedToolPopup=null, activePopup=null;
 const KIND_LAYERS=[['محول','المحولات'],['محطة فرعية','المحطات الفرعية'],['RMU','RMU'],['فيوز','الفيوزات'],['مفتاح ABS','مفاتيح ABS'],['قاطع/مفتاح EOS','قواطع EOS'],['عمود','الأعمدة'],['وصلة/لحام','الوصلات'],['منظم جهد','منظمات الجهد'],['مكثف','المكثفات'],['ريكلوزر','الريكلوزر'],['برج','الأبراج']];
 const BASES={
@@ -517,6 +519,7 @@ function drawGeoTexts(){
   geoTextCanvas.width=Math.round(w*dpr);geoTextCanvas.height=Math.round(h*dpr);
   geoTextCanvas.style.width=w+'px';geoTextCanvas.style.height=h+'px';}
  const x=geoTextCtx;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
+ if(isolateFeeder&&curFeeder)return;
  const z=map.getZoom();if(z<14||!geoCanvasTexts.length)return;
  const gt=document.getElementById('ly-geo-texts'),gxy=document.getElementById('ly-geo-xy');
  const showT=!gt||gt.checked,showXY=!gxy||gxy.checked;
@@ -582,6 +585,40 @@ function applyGeoVisibility(){
   if(map.getLayer(id))map.setPaintProperty(id,'icon-opacity',satWide?.45:1);
  if(map.getLayer('paths-oh'))map.setPaintProperty('paths-oh','line-opacity',satWide?.35:.8);
  if(map.getLayer('paths-ug'))map.setPaintProperty('paths-ug','line-opacity',satWide?.35:.85);
+ applyIsolateVisibility();
+}
+// عزل المغذي: يبقى مساره ومعداته مميزة، وتُستثنى من العزل كل أرقام المعدات
+// وكل الخطوط الهوائية والأرضية فتبقى ظاهرة، وتختفي بقية البيانات المتداخلة
+function applyIsolateVisibility(){
+ if(!map||!isolateFeeder||!curFeeder)return;
+ const hide=['cad-parcel','cad-outline','cad-road','cad-building','cad-green','cad-sectors',
+  'geo-texts','geo-texts-ar','paths-other','clusters','cluster-count','eq-icons',
+  'tool-clusters','tool-cluster-count','tool-icons','tool-points'];
+ for(const id of hide)if(map.getLayer(id))map.setLayoutProperty(id,'visibility','none');
+ // كل الخطوط الهوائية المتصلة والأرضية المتقطعة ظاهرة رغم العزل
+ for(const id of ['paths-oh','paths-ug','fpath-casing','fpath-oh','fpath-ug','fpath-other'])
+  if(map.getLayer(id))map.setLayoutProperty(id,'visibility','visible');
+ if(map.getLayer('paths-oh'))map.setPaintProperty('paths-oh','line-opacity',.85);
+ if(map.getLayer('paths-ug'))map.setPaintProperty('paths-ug','line-opacity',.9);
+ // خطوط وكابلات GEO الأصلية وقنواتها ظاهرة، وبقية هندسة GEO مخفية
+ for(const dash of [0,1,2,3,4]){
+  const id='geo-lines-'+dash;
+  if(map.getLayer(id)){
+   map.setLayoutProperty(id,'visibility','visible');
+   map.setFilter(id,['all',['==',['get','dash'],dash],['in',['get','grp'],['literal',['net','duct']]]]);}}
+ // كل أرقام المعدات ظاهرة رغم العزل، ومعدات المغذي المختار مميزة برموزها
+ for(const id of ['eq-labels','eq-labels-close','tool-labels','tool-labels-close','eqf-icons','eqf-labels'])
+  if(map.getLayer(id))map.setLayoutProperty(id,'visibility','visible');
+ drawGeoTexts();
+}
+function setIsolate(on){
+ if(on&&!curFeeder){setStatus('اختر مغذيًا أولًا من قائمة المغذيات، ثم فعّل <b>عزل المغذي</b> ليتميز مساره ومعداته على الخريطة.');return;}
+ isolateFeeder=on;
+ const b=$('isolateBtn');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
+ if(on){applyLayerToggles();applyIsolateVisibility();
+  setStatus('عزل المغذي مفعّل: <b>مسار المغذي المختار ومعداته مميزة</b>، وكل أرقام المعدات وكل الخطوط الهوائية والأرضية ظاهرة، واختفت الحدود والأراضي ونصوص GEO المتداخلة. أوقف الزر لعودة بقية البيانات كما كانت.');}
+ else{setBase(baseMode);applyLayerToggles();applyGeoVisibility();
+  setStatus('عزل المغذي متوقف: عادت <b>بقية الشبكة والبيانات</b> إلى الخريطة كما كانت، ومسار المغذي المختار ومعداته ما زالت ظاهرة. فعّل الزر لعزله وحده.');}
 }
 
 function addDataLayers(){
@@ -745,10 +782,11 @@ function applyLayerToggles(){
  const showSelectedTool=!!selectedToolRow&&toolTypes.includes(selectedToolRow[2]);
  vis('toolf-icons',showSelectedTool);vis('toolf-points',showSelectedTool);
  vis('toolf-labels',showSelectedTool&&(!lb||lb.checked));
+ applyIsolateVisibility();
 }
 function setStatus(html){$('status').innerHTML=html;}
 function showAll(){
- curFeeder='';focusEq=false;$('feederSel').value='';$('eqList').style.display='none';
+ curFeeder='';focusEq=false;isolateFeeder=false;const ib=$('isolateBtn');if(ib){ib.classList.remove('on');ib.setAttribute('aria-pressed','false');}$('feederSel').value='';$('eqList').style.display='none';
  map.getSource('eq').setData(eqFeatures(''));
  map.getSource('eqf').setData({type:'FeatureCollection',features:[]});
  map.getSource('fpath').setData({type:'FeatureCollection',features:[]});applyLayerToggles();
@@ -912,6 +950,7 @@ function buildUI(){
   p=>map.flyTo({center:[p.coords.longitude,p.coords.latitude],zoom:15}),
   ()=>setStatus('تعذر تحديد موقعك، تحقق من إذن الموقع في المتصفح.'));
  $('baseSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>setBase(b.dataset.base));
+ $('isolateBtn').onclick=()=>setIsolate(!isolateFeeder);
  const layers=$('layers');
  layers.innerHTML=KIND_LAYERS.map(([k,label])=>`<label class="layer"><input type="checkbox" data-k="${k}" checked> ${label}</label>`).join('')
   +`<label class="layer"><input type="checkbox" id="ly-oh" checked> ━━ خطوط هوائية (متصلة)</label>
@@ -1044,7 +1083,7 @@ async function init(){
   getJSON('data/dashboard12-rotation.json?v='+V).catch(()=>null),
   getJSON('data/dashboard14-tool-equipment.json?v='+V).catch(()=>null),
   getJSON('data/dashboard-final-only.json?v='+V).catch(()=>null),
-  getJSON('data/manual-stations.json?v=20261221-inner-31').catch(()=>null)]);
+  getJSON('data/manual-stations.json?v=20261222-inner-34').catch(()=>null)]);
  MANUAL_STATIONS=(MANUAL&&MANUAL.stations)||[];
  for(const r of EQ.rows){r[8]=r[0];r[9]=r[1];const c=corrPt(r[0],r[1],1);r[0]=c[0];r[1]=c[1];}
  applyPalette();
@@ -1127,5 +1166,5 @@ async function init(){
 }
 init().catch(e=>{console.error(e);const L=$('loading');if(L)L.innerHTML='تعذر تحميل اللوحة: '+e.message+'<br><button onclick="location.reload()" style="margin-top:10px;padding:8px 18px;border-radius:10px;border:0;background:#0b7a55;color:#fff;font:inherit;cursor:pointer">إعادة المحاولة</button>';});
 </script>
-<script src="theme.js?v=20261221-inner-31"></script></body>
+<script src="theme.js?v=20261222-inner-34"></script></body>
 </html>
