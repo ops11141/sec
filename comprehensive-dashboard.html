@@ -130,7 +130,7 @@ header h1{font-size:17px;font-weight:700}header .sub{font-size:11.5px;color:var(
 #results .more{text-align:center;color:#7fc7a5;font-weight:700}
 .maplibregl-ctrl-group{background:#10161c!important}.maplibregl-ctrl-group button{filter:invert(.85)}
 </style>
-</head>
+<link rel="stylesheet" href="theme.css?v=20261221-inner-4"></head>
 <body>
 <div id="app">
 <header>
@@ -138,7 +138,7 @@ header h1{font-size:17px;font-weight:700}header .sub{font-size:11.5px;color:var(
   <div><h1>اللوحة الشاملة</h1><div class="sub">شبكة حفر الباطن والقيصومة والذيبية والصداوي — رسمة GEO كما هي</div></div>
   <div class="spacer"></div>
   <button class="hbtn" id="panelToggle" aria-expanded="false" aria-controls="side">☰ اللوحة</button>
-  <a class="hbtn" href="index.html">الرئيسية</a>
+  <a class="hbtn" href="index.html?v=20261221-inner-4">الرئيسية</a>
 </header>
 <div id="toolbar">
   <div class="searchwrap">
@@ -991,5 +991,5 @@ async function init(){
 }
 init().catch(e=>{$('loading').textContent='تعذر تحميل اللوحة: '+e.message;});
 </script>
-</body>
+<script src="theme.js?v=20261221-inner-4"></script></body>
 </html>

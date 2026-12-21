@@ -30,10 +30,18 @@ footer{text-align:center;color:#8392a2;font-size:12px;padding:0 15px 25px}
 .leaflet-tooltip.equipment-label:before{border-top-color:#092b50}
 .leaflet-tooltip.user-label{background:#16845b;color:#fff;border:2px solid #fff;border-radius:7px;padding:4px 8px;font:700 12px Tahoma,Arial;white-space:nowrap}
 @media(max-width:600px){#equipmentMap{height:330px}}
+
+.portal-nav{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin:16px auto 4px;padding:0 16px;max-width:1050px}
+.portal-nav a{padding:10px 18px;text-decoration:none}
+.file{border:2px dashed var(--th-gold,#c9962e) !important;background:var(--th-panel2,#f4f8f6) !important;text-align:center}
+input[type=file]::file-selector-button{background:linear-gradient(135deg,var(--th-gold2,#e8b64c),var(--th-gold,#c9962e));color:#231a05;border:0;border-radius:10px;padding:10px 18px;font:800 14px inherit;cursor:pointer;margin-inline-end:10px}
+#readBtn:disabled{opacity:.45}
+#status{font-weight:700}
 </style>
-</head>
+<link rel="stylesheet" href="theme.css?v=20261221-inner-4"></head>
 <body>
 <header><div class="wrap"><div class="brand">أدوات الصيانة • السعودية للطاقة</div><div class="hero">مطابقة مواقع المعدات</div><div class="sub">ارفع صورة جدول المعدات، واستخرج أرقامها ثم طابقها مع قاعدة بيانات المواقع وافتح إحداثياتها مباشرة.</div></div></header>
+<nav class="portal-nav"><a class="home" href="index.html?v=20261221-inner-4">⌂ الرئيسية</a><a href="comprehensive-dashboard.html?v=20261221-inner-4">🗺️ اللوحة الشاملة</a><a href="equipment.html?v=20261221-inner-4">⚡ مواقع المعدات</a><a href="meters.html?v=20261221-inner-4">🔢 مواقع العدادات</a><a href="feeders.html?v=20261221-inner-4">🔌 مواقع المغذيات</a></nav>
 <main class="wrap">
 <section class="panel">
 <h2>١. إدخال أرقام المعدات أو رفع صورة</h2>
@@ -52,7 +60,7 @@ footer{text-align:center;color:#8392a2;font-size:12px;padding:0 15px 25px}
 <h2>٣. نتائج مطابقة المواقع</h2>
 <div class="stats" id="stats"></div>
 <div class="tablewrap"><table><thead><tr><th>رقم المعدة في الصورة</th><th>رقم المعدة المعتمد</th><th>الإحداثيات</th><th>الموقع</th><th>حالة المطابقة</th></tr></thead><tbody id="results"></tbody></table></div>
-<div class="actions"><button class="btn secondary" id="copyBtn">نسخ الجدول</button><button class="btn secondary" id="printBtn">طباعة النتائج</button><button class="btn" id="exportHtmlBtn">تحويل النتائج إلى صفحة HTML</button></div>
+<div class="actions"><button class="btn secondary" id="copyBtn">نسخ الجدول</button><button class="btn secondary" id="printBtn">طباعة النتائج</button><button class="btn" id="exportHtmlBtn">مشاركة / تنزيل صفحة النتائج</button></div>
 <section class="panel hidden" id="mapPanel">
 <h2>٤. خريطة مواقع المعدات</h2>
 <p class="hint">تظهر أسماء المعدات فوق مواقعها مباشرة دون الحاجة للضغط على العلامة. يمكنك التكبير والتصغير وتحريك الخريطة لرؤية المواقع المتقاربة.</p>
@@ -68,54 +76,214 @@ footer{text-align:center;color:#8392a2;font-size:12px;padding:0 15px 25px}
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
-const DB_URL='https://raw.githubusercontent.com/ops11141/sec/main/data/equipment-lookup.json';
+const DB_URLS=['data/equipment-lookup.json?v=20261221-inner-4','https://raw.githubusercontent.com/ops11141/sec/main/data/equipment-lookup.json'];
 let db=null, lastRows=[], equipmentMap=null, equipmentLayer=null, userLayer=null;
 const $=id=>document.getElementById(id);
 function setStatus(s){$('status').textContent=s}
 function normalize(s){return String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^0-9]/g,'')}
 async function loadDb(){
- try{const r=await fetch(DB_URL,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);db=await r.json();$('readBtn').disabled=false;setStatus('قاعدة البيانات جاهزة — '+Object.keys(db.records||{}).length.toLocaleString('en')+' مفتاح معدات.')}
+ try{let lastErr=null;for(const u of DB_URLS){try{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);db=await r.json();break}catch(e){lastErr=e}}if(!db)throw lastErr||Error('no db');if($('imageFile').files[0])$('readBtn').disabled=false;setStatus('قاعدة البيانات جاهزة — '+Object.keys(db.records||{}).length.toLocaleString('en')+' مفتاح معدات.')}
  catch(e){setStatus('تعذر تحميل قاعدة البيانات. تحقق من اتصال الإنترنت ثم أعد تحميل الصفحة.')}
 }
 $('imageFile').addEventListener('change',e=>{
  const f=e.target.files[0];if(!f)return;
- $('preview').src=URL.createObjectURL(f);$('preview').style.display='block';$('readBtn').disabled=!db;
+ $('preview').src=URL.createObjectURL(f);$('preview').style.display='block';$('readBtn').disabled=false;setStatus('تم اختيار الصورة — اضغط «قراءة الصورة المحسّنة» لاستخراج الأرقام.');
 });
-function makeOcrCanvases(file){
- return new Promise((resolve,reject)=>{
-  const img=new Image();img.onload=()=>{
-   const scale=Math.min(3,Math.max(1.8,2200/img.width)),w=Math.round(img.width*scale),h=Math.round(img.height*scale);
-   const base=document.createElement('canvas');base.width=w;base.height=h;
-   const ctx=base.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
-   const src=ctx.getImageData(0,0,w,h),gray=new Uint8ClampedArray(src.data.length);
-   for(let i=0;i<src.data.length;i+=4){const y=.299*src.data[i]+.587*src.data[i+1]+.114*src.data[i+2],v=Math.max(0,Math.min(255,(y-128)*1.65+128));gray[i]=gray[i+1]=gray[i+2]=v;gray[i+3]=255}
-   const contrast=document.createElement('canvas');contrast.width=w;contrast.height=h;contrast.getContext('2d').putImageData(new ImageData(gray,w,h),0,0);
-   const bw=document.createElement('canvas');bw.width=w;bw.height=h;const bctx=bw.getContext('2d',{willReadFrequently:true}),pix=contrast.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h);
-   for(let i=0;i<pix.data.length;i+=4){const v=pix.data[i]<178?0:255;pix.data[i]=pix.data[i+1]=pix.data[i+2]=v}
-   bctx.putImageData(pix,0,0);resolve([base,contrast,bw]);URL.revokeObjectURL(img.src);
-  };img.onerror=reject;img.src=URL.createObjectURL(file);
+function loadImageFile(file){
+ return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=URL.createObjectURL(file)});
+}
+function buildOcrSurfaces(img){
+ const scale=Math.min(4800/img.width,Math.max(1,Math.min(1.6,3600/img.width)));
+ const w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));
+ const orig=document.createElement('canvas');orig.width=w;orig.height=h;
+ const octx=orig.getContext('2d',{willReadFrequently:true});octx.fillStyle='#fff';octx.fillRect(0,0,w,h);octx.drawImage(img,0,0,w,h);
+ const src=octx.getImageData(0,0,w,h),d=src.data;
+ const valueData=new ImageData(w,h),maskData=new ImageData(w,h),maskDilData=new ImageData(w,h),grayData=new ImageData(w,h);
+ const maskArr=new Uint8Array(w*h);
+ for(let i=0,p=0;i<d.length;i+=4,p++){
+  const r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+  const inv=255-mx;
+  valueData.data[i]=valueData.data[i+1]=valueData.data[i+2]=inv;valueData.data[i+3]=255;
+  const y=.299*r+.587*g+.114*b,gv=Math.max(0,Math.min(255,(y-128)*1.65+128));
+  grayData.data[i]=grayData.data[i+1]=grayData.data[i+2]=gv;grayData.data[i+3]=255;
+  const colored=(mx>80&&(mx-mn)>55)?1:0;maskArr[p]=colored;
+  const mv=colored?0:255;
+  maskData.data[i]=maskData.data[i+1]=maskData.data[i+2]=mv;maskData.data[i+3]=255;
+ }
+ // توسيع قناع الألوان بكسل واحد حتى تتصل ضربات الرقم الصغير
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const p=y*w+x;let on=maskArr[p];
+  if(!on&&x>0)on=maskArr[p-1];if(!on&&x<w-1)on=maskArr[p+1];
+  if(!on&&y>0)on=maskArr[p-w];if(!on&&y<h-1)on=maskArr[p+w];
+  const i=p*4,v=on?0:255;
+  maskDilData.data[i]=maskDilData.data[i+1]=maskDilData.data[i+2]=v;maskDilData.data[i+3]=255;
+ }
+ const mk=data=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').putImageData(data,0,0);return c};
+ return {w,h,orig,value:mk(valueData),gray:mk(grayData),mask:mk(maskData),maskDil:mk(maskDilData),maskArr};
+}
+function scaledCopy(canvas,targetW){
+ if(canvas.width<=targetW)return canvas;
+ const c=document.createElement('canvas');c.width=targetW;c.height=Math.round(canvas.height*targetW/canvas.width);
+ c.getContext('2d').drawImage(canvas,0,0,c.width,c.height);return c;
+}
+function tileCanvases(canvas,cols,rows){
+ const W=canvas.width,H=canvas.height,tw=Math.ceil(W/cols),th=Math.ceil(H/rows);
+ const stepX=Math.max(1,Math.round(tw*.7)),stepY=Math.max(1,Math.round(th*.7));
+ const xs=[],ys=[];
+ for(let x=0;x<W-tw;x+=stepX)xs.push(x);if(xs[xs.length-1]!==W-tw)xs.push(Math.max(0,W-tw));
+ for(let y=0;y<H-th;y+=stepY)ys.push(y);if(ys[ys.length-1]!==H-th)ys.push(Math.max(0,H-th));
+ const out=[];
+ for(const y of ys)for(const x of xs){
+  const up=Math.min(3,Math.max(1.4,1750/tw));
+  const c=document.createElement('canvas');c.width=Math.round(tw*up);c.height=Math.round(th*up);
+  const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+  ctx.drawImage(canvas,x,y,tw,th,0,0,c.width,c.height);out.push(c);
+ }
+ return out;
+}
+function findNumberClusters(s){
+ const {w,h,maskArr,mask}=s;
+ const all=[];
+ for(const u of [w/3600,w/5400])all.push(...clusterBoxes(s,u));
+ const uniq=[];
+ for(const c of all){if(!uniq.some(d=>Math.abs(d.x1-c.x1)<14&&Math.abs(d.y1-c.y1)<14&&Math.abs(d.x2-c.x2)<18&&Math.abs(d.y2-c.y2)<18))uniq.push(c)}
+ uniq.sort((a,b)=>a.y1-b.y1||a.x1-b.x1);
+ return uniq.slice(0,160).map(cl=>clusterCanvas(s,cl));
+}
+function clusterBoxes(s,u){
+ const {w,h,maskArr}=s;
+ const label=new Int32Array(w*h),parent=[0];
+ const find=a=>{while(parent[a]!==a){parent[a]=parent[parent[a]];a=parent[a]}return a};
+ let next=0;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const p=y*w+x;if(!maskArr[p])continue;
+  const left=x>0?label[p-1]:0,up=y>0?label[p-w]:0;
+  if(!left&&!up){label[p]=++next;parent.push(next)}
+  else if(left&&up&&left!==up){label[p]=left;const ra=find(left),rb=find(up);if(ra!==rb)parent[rb]=ra}
+  else label[p]=left||up;
+ }
+ const boxes=new Map();
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const p=y*w+x;if(!label[p])continue;const r=find(label[p]);
+  let b=boxes.get(r);if(!b){b={x1:x,y1:y,x2:x+1,y2:y+1,area:0};boxes.set(r,b)}
+  if(x<b.x1)b.x1=x;if(y<b.y1)b.y1=y;if(x+1>b.x2)b.x2=x+1;if(y+1>b.y2)b.y2=y+1;b.area++;
+ }
+ const comps=[...boxes.values()].filter(b=>{
+  const bw=b.x2-b.x1,bh=b.y2-b.y1;
+  return bh>=13*u&&bh<=80*u&&bw>=3.5*u&&bw<=62*u&&b.area>=22*u*u;
  });
+ const gp=comps.map((_,i)=>i),gfind=a=>{while(gp[a]!==a){gp[a]=gp[gp[a]];a=gp[a]}return a};
+ for(let i=0;i<comps.length;i++)for(let j=i+1;j<comps.length;j++){
+  const A=comps[i],B=comps[j];
+  if(Math.abs((A.y1+A.y2)-(B.y1+B.y2))<48*u&&Math.max(B.x1-A.x2,A.x1-B.x2)<64*u){
+   const ra=gfind(i),rb=gfind(j);if(ra!==rb)gp[rb]=ra;
+  }
+ }
+ const groups=new Map();
+ comps.forEach((c,i)=>{const r=gfind(i);if(!groups.has(r))groups.set(r,[]);groups.get(r).push(c)});
+ const clusters=[];
+ for(const g of groups.values()){
+  if(g.length<3)continue;
+  const x1=Math.min(...g.map(c=>c.x1)),y1=Math.min(...g.map(c=>c.y1));
+  const x2=Math.max(...g.map(c=>c.x2)),y2=Math.max(...g.map(c=>c.y2));
+  if(x2-x1>=42*u&&y2-y1<=98*u)clusters.push({x1,y1,x2,y2});
+ }
+ clusters.sort((a,b)=>a.y1-b.y1||a.x1-b.x1);
+ return clusters;
+}
+function clusterCanvas(s,cl){
+  const {w,h,mask}=s,u=w/3600;
+  const padX=Math.round(50*u),padY=Math.round(21*u);
+  const sx=Math.max(0,cl.x1-padX),sy=Math.max(0,cl.y1-padY);
+  const sw=Math.min(w,cl.x2+padX)-sx,sh=Math.min(h,cl.y2+padY)-sy;
+  const raw=document.createElement('canvas');raw.width=sw;raw.height=sh;
+  const rctx=raw.getContext('2d',{willReadFrequently:true});
+  rctx.fillStyle='#fff';rctx.fillRect(0,0,sw,sh);rctx.drawImage(mask,sx,sy,sw,sh,0,0,sw,sh);
+  // حذف خطوط إطار المربع الطويلة حتى لا تلتصق بالأرقام
+  const img=rctx.getImageData(0,0,sw,sh),dd=img.data;
+  const rowDark=new Array(sh).fill(0),colDark=new Array(sw).fill(0);
+  for(let y=0;y<sh;y++)for(let x=0;x<sw;x++)if(dd[(y*sw+x)*4]<128){rowDark[y]++;colDark[x]++}
+  for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+   if(rowDark[y]>sw*.75||colDark[x]>sh*.75){const i=(y*sw+x)*4;dd[i]=dd[i+1]=dd[i+2]=255}
+  }
+  rctx.putImageData(img,0,0);
+  const up=Math.min(5,Math.max(2,340/sh));
+  const c=document.createElement('canvas');c.width=Math.round(sw*up)+48;c.height=Math.round(sh*up)+48;
+  const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+  ctx.drawImage(raw,24,24,Math.round(sw*up),Math.round(sh*up));return c;
 }
 function extractEquipmentCandidates(text){
  const cleaned=String(text||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)),found=new Set();
- for(const m of cleaned.matchAll(/(^|[^0-9])([0-9]{5,6})(?![0-9])/gm))found.add(m[2]);
+ for(const m of cleaned.matchAll(/(^|[^0-9])([0-9]{5,7})(?![0-9])/gm))found.add(m[2]);
  return [...found];
 }
+function validatedCandidate(n){
+ if(!db||!db.records)return null;
+ const corr5=x=>x.slice(0,3)+'0'+x.slice(3);
+ if(n.length===6&&db.records[n])return n;
+ if(n.length===5&&db.records[corr5(n)])return n;
+ if(n.length>=6){
+  const first5=n.slice(0,5),last5=n.slice(-5);
+  if(db.records[corr5(first5)])return first5;
+  if(db.records[corr5(last5)])return last5;
+ }
+ if(n.length===7){
+  if(db.records[n.slice(0,6)])return n.slice(0,6);
+  if(db.records[n.slice(-6)])return n.slice(-6);
+ }
+ return null;
+}
+async function ensureTesseract(){
+ if(window.Tesseract)return;
+ await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://unpkg.com/tesseract.js@5/dist/tesseract.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
+ if(!window.Tesseract)throw Error('tesseract unavailable');
+}
 $('readBtn').addEventListener('click',async()=>{
- const f=$('imageFile').files[0];if(!f||!db)return;
- $('readBtn').disabled=true;setStatus('جاري تكبير الصورة وتحسين وضوح الأرقام…');let worker=null;
+ const f=$('imageFile').files[0];if(!f){setStatus('اختر صورة أولًا.');return}
+ $('readBtn').disabled=true;setStatus('جاري تجهيز الصورة: بلاطات متداخلة وقصص أرقام مكبرة…');let worker=null;
  try{
-  const canvases=await makeOcrCanvases(f),all=new Set();
-  worker=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')setStatus('قراءة الصورة المحسّنة: '+Math.round((m.progress||0)*100)+'%')}});
-  for(let i=0;i<canvases.length;i++){
-   for(const psm of ['11','6']){
-    await worker.setParameters({tessedit_char_whitelist:'0123456789',tessedit_pageseg_mode:psm,preserve_interword_spaces:'1'});
-    const out=await worker.recognize(canvases[i]);extractEquipmentCandidates(out.data.text).forEach(n=>all.add(n));
-   }
+  await ensureTesseract();
+  const img=await loadImageFile(f),s=buildOcrSurfaces(img);
+  const clusters=findNumberClusters(s);
+  const jobs=[];
+  // مرورات الصورة كاملة بمعالجات مختلفة
+  jobs.push({canvas:scaledCopy(s.orig,3000),psm:'11',weight:1});
+  jobs.push({canvas:scaledCopy(s.gray,3000),psm:'11',weight:1});
+  jobs.push({canvas:scaledCopy(s.value,3000),psm:'11',weight:1});
+  jobs.push({canvas:scaledCopy(s.value,3000),psm:'4',weight:1});
+  jobs.push({canvas:scaledCopy(s.maskDil,3000),psm:'11',weight:2});
+  // بلاطات متداخلة مكبرة
+  for(const c of tileCanvases(s.maskDil,3,3))jobs.push({canvas:c,psm:'11',weight:2});
+  for(const c of tileCanvases(s.orig,3,3))jobs.push({canvas:c,psm:'11',weight:1});
+  // قصص كل رقم ملون وحده مكبرًا
+  for(const c of clusters){jobs.push({canvas:c,psm:'7',weight:3,cluster:true});jobs.push({canvas:c,psm:'11',weight:3,cluster:true})}
+  const scores=new Map();let order=0;
+  const add=(n,weight)=>{const cur=scores.get(n);if(cur)cur.score+=weight;else scores.set(n,{score:weight,order:order++})};
+  worker=await Tesseract.createWorker('eng',1,{logger:()=>{}});
+  let currentPsm='';
+  for(let i=0;i<jobs.length;i++){
+   const job=jobs[i];
+   if(job.psm!==currentPsm){await worker.setParameters({tessedit_char_whitelist:'0123456789',tessedit_pageseg_mode:job.psm,preserve_interword_spaces:'1'});currentPsm=job.psm}
+   const out=await worker.recognize(job.canvas);
+   extractEquipmentCandidates(out.data.text).forEach(n=>add(n,job.weight));
+   if(job.cluster){const digits=String(out.data.text||'').replace(/[^0-9]/g,'');if(digits.length>=5&&digits.length<=7)add(digits,job.weight)}
+   if(i%4===0||i===jobs.length-1)setStatus('قراءة الصورة المحسّنة: '+Math.round((i+1)/jobs.length*100)+'% — مرشحون حتى الآن: '+scores.size);
   }
-  const found=[...all].filter(x=>x.length===5||x.length===6);
+  const validated=new Map(),unvalidated=[];
+  for(const [n,info] of scores){
+   const v=validatedCandidate(n);
+   if(v){const cur=validated.get(v);if(cur)cur.score+=info.score;else validated.set(v,{score:info.score,order:info.order})}
+   else if(n.length>=5&&n.length<=6&&info.score>=3)unvalidated.push({n,...info});
+  }
+  let found;
+  if(db&&db.records){
+   found=[...validated.entries()].sort((a,b)=>b[1].score-a[1].score||a[1].order-b[1].order).map(([n])=>n);
+   unvalidated.sort((a,b)=>b.score-a.score||a.order-b.order).forEach(x=>{if(!found.includes(x.n))found.push(x.n)});
+  }else{
+   found=[...scores.entries()].filter(([n])=>n.length>=5&&n.length<=6).sort((a,b)=>b[1].score-a[1].score).map(([n])=>n);
+  }
   $('numbers').value=found.join('\n');$('reviewPanel').classList.remove('hidden');$('resultPanel').classList.add('hidden');
-  setStatus('اكتملت '+(canvases.length*2)+' محاولات قراءة وتحسين. عُثر على '+found.length+' رقماً مرشحاً؛ راجع القائمة قبل المطابقة.');
+  setStatus('اكتملت '+jobs.length+' محاولة قراءة (صورة كاملة وبلاطات و'+clusters.length+' قصّة رقم). عُثر على '+found.length+' رقماً مرشحاً، منها '+validated.size+' مطابق لقاعدة البيانات؛ راجع القائمة قبل المطابقة.');
   $('reviewPanel').scrollIntoView({behavior:'smooth',block:'start'});
  }catch(e){console.error(e);setStatus('لم تنجح قراءة الصورة. جرّب صورة أوضح أو قصّ الجدول، ويمكنك إدخال الأرقام يدوياً.');$('reviewPanel').classList.remove('hidden')}
  finally{if(worker)await worker.terminate();$('readBtn').disabled=false}
@@ -219,5 +387,5 @@ $('exportHtmlBtn').addEventListener('click',async()=>{
 
 loadDb();
 </script>
-</body>
+<script src="theme.js?v=20261221-inner-4"></script></body>
 </html>
