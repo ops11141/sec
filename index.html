@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#04150f">
-<meta name="home-version" content="20261222-home-mishkat-1">
+<meta name="home-version" content="20261222-home-apps-1">
 <title>قسم الصيانة - مواقع المعدات والعدادات</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -117,7 +117,53 @@ main{position:relative;max-width:1180px;margin:auto;padding:34px 22px 10px}
   padding:18px 26px;border-radius:20px;border:1px solid var(--line);
   background:linear-gradient(120deg,rgba(212,175,95,.1),rgba(18,163,122,.1));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
-footer{position:relative;text-align:center;color:#7d9a8c;padding:36px 20px 44px;font-size:14.5px}
+/* تحميل البرنامج: فوق عداد الزوار مباشرة */
+.app-downloads{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:16px;
+  max-width:760px;margin:6px auto 0;padding:0 22px}
+.app-btn{display:inline-flex;align-items:center;gap:12px;font-family:inherit;font-weight:900;font-size:17px;
+  color:#1d1503;text-decoration:none;cursor:pointer;border:1px solid rgba(240,212,138,.65);
+  padding:16px 30px;border-radius:999px;
+  background:linear-gradient(120deg,var(--gold3),var(--gold2) 45%,var(--gold) 70%,var(--gold3));
+  background-size:200% 100%;background-position:100% 0;
+  box-shadow:0 16px 34px rgba(169,130,60,.35),inset 0 1px 0 rgba(255,255,255,.65);
+  transition:background-position .5s,box-shadow .35s,transform .35s}
+.app-btn svg{width:22px;height:22px;stroke:#1d1503;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app-btn:hover,.app-btn:focus-visible{background-position:0 0;transform:translateY(-3px);outline:none;
+  box-shadow:0 20px 42px rgba(212,175,95,.5),inset 0 1px 0 rgba(255,255,255,.7)}
+.app-btn:active{transform:translateY(-1px) scale(.99)}
+.app-btn.ios{color:var(--ink);border-color:rgba(240,212,138,.45);
+  background:linear-gradient(150deg,rgba(18,163,122,.38),rgba(10,61,44,.72));
+  box-shadow:0 16px 34px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.22),0 0 30px rgba(18,163,122,.2)}
+.app-btn.ios svg{stroke:var(--gold2)}
+.app-btn.ios:hover,.app-btn.ios:focus-visible{box-shadow:0 20px 42px rgba(0,0,0,.5),0 0 38px rgba(18,163,122,.35),inset 0 1px 0 rgba(255,255,255,.28)}
+/* نافذة شرح تثبيت آيفون */
+dialog.ios-dialog{border:1px solid rgba(240,212,138,.5);border-radius:28px;padding:0;max-width:min(480px,calc(100vw - 36px));
+  width:100%;margin:auto;color:var(--ink);font-family:"Tajawal",Tahoma,Arial,sans-serif;
+  background:linear-gradient(165deg,#0b3a2a,#04150f 72%);
+  box-shadow:0 40px 90px rgba(0,0,0,.65),0 0 60px rgba(18,163,122,.25)}
+dialog.ios-dialog::backdrop{background:rgba(2,10,7,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.ios-dialog-body{padding:34px 32px 30px;text-align:center}
+.ios-dialog .crest-mini{width:72px;height:72px;margin:0 auto 16px;border-radius:22px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(150deg,#0f6a49,#073324 70%);border:1px solid rgba(240,212,138,.55);
+  box-shadow:0 16px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.25)}
+.ios-dialog .crest-mini svg{width:38px;height:38px}
+.ios-dialog h2{font-size:26px;font-weight:900;margin-bottom:8px}
+.ios-dialog .lead{color:var(--muted);font-size:15.5px;line-height:1.9;margin-bottom:20px}
+.ios-steps{text-align:right;list-style:none;counter-reset:iosstep;display:grid;gap:12px;margin-bottom:20px}
+.ios-steps li{counter-increment:iosstep;position:relative;padding:13px 58px 13px 16px;border-radius:16px;line-height:1.8;font-size:16px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)}
+.ios-steps li::before{content:counter(iosstep);position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);
+  width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-weight:900;color:#241a05;background:linear-gradient(135deg,var(--gold2),var(--gold))}
+.ios-steps b{color:var(--gold2)}
+.ios-warn{color:#f0d48a;font-size:15px;font-weight:700;line-height:1.9;padding:13px 18px;border-radius:16px;margin-bottom:24px;
+  border:1px solid var(--line);background:linear-gradient(120deg,rgba(212,175,95,.12),rgba(18,163,122,.1))}
+.ios-close{font-family:inherit;font-weight:900;font-size:16.5px;color:#1d1503;cursor:pointer;border:none;
+  padding:14px 44px;border-radius:999px;
+  background:linear-gradient(120deg,var(--gold3),var(--gold2) 45%,var(--gold) 70%,var(--gold3));
+  box-shadow:0 14px 30px rgba(169,130,60,.35),inset 0 1px 0 rgba(255,255,255,.65);transition:transform .3s,box-shadow .3s}
+.ios-close:hover,.ios-close:focus-visible{transform:translateY(-2px);outline:none;box-shadow:0 18px 38px rgba(212,175,95,.5)}
+footer{position:relative;text-align:center;color:#7d9a8c;padding:36px 20px 24px;font-size:14.5px}
 footer b{color:var(--gold2);font-weight:700}
 @media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:620px){
@@ -200,5 +246,50 @@ footer b{color:var(--gold2);font-weight:700}
   <div class="note">يمكنك العودة إلى هذه الصفحة في أي وقت من زر «الرئيسية» داخل الأدلة.</div>
 </main>
 <footer><b>قسم الصيانة</b> • يعمل مباشرة من GitHub Pages بدون خادم خارجي</footer>
+<div class="app-downloads">
+  <a class="app-btn" href="https://sec-maintenance-download.ops11141.workers.dev/sec-maintenance.apk" download>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4.5-4.5M12 14 7.5 9.5"/><path d="M4 16.5V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2.5"/></svg>
+    تحميل البرنامج أندرويد
+  </a>
+  <button class="app-btn ios" type="button" id="iosInstallBtn" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
+    تحميل البرنامج آيفون
+  </button>
+</div>
+<dialog class="ios-dialog" id="iosInstallDialog" aria-labelledby="iosInstallTitle">
+  <div class="ios-dialog-body">
+    <div class="crest-mini" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z" fill="#f0d48a" stroke="#d4af5f" stroke-width="1" stroke-linejoin="round"/></svg>
+    </div>
+    <h2 id="iosInstallTitle">تثبيت البرنامج على آيفون</h2>
+    <p class="lead">آيفون ليس له ملف برنامج يُنزَّل، لكن الموقع يُثبَّت على الشاشة الرئيسية ويفتح بملء الشاشة مثل البرنامج تمامًا:</p>
+    <ol class="ios-steps">
+      <li>افتح هذا الموقع في متصفح <b>سفاري</b></li>
+      <li>اضغط زر <b>المشاركة</b> أسفل الشاشة</li>
+      <li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b></li>
+      <li>اضغط <b>«إضافة»</b></li>
+      <li>افتح أيقونة <b>«قسم الصيانة»</b> من الشاشة الرئيسية</li>
+    </ol>
+    <p class="ios-warn">تنبيه: التثبيت يكون من سفاري فقط، لا من متصفح واتساب.</p>
+    <button class="ios-close" type="button" id="iosInstallClose">إغلاق</button>
+  </div>
+</dialog>
+<script>
+(function(){
+  var btn=document.getElementById('iosInstallBtn');
+  var dlg=document.getElementById('iosInstallDialog');
+  var close=document.getElementById('iosInstallClose');
+  if(!btn||!dlg)return;
+  btn.addEventListener('click',function(){
+    if(typeof dlg.showModal==='function')dlg.showModal();
+    else dlg.setAttribute('open','');
+  });
+  close.addEventListener('click',function(){dlg.close();btn.focus();});
+  dlg.addEventListener('click',function(e){
+    var r=dlg.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close();
+  });
+})();
+</script>
 <script src="theme.js?v=20261222-inner-35"></script></body>
 </html>
